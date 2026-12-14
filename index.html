@@ -12,6 +12,7 @@
 <meta name="description" content="Créez un bingo de défis entre amis, partagez le lien, suivez le classement en direct.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&text=SQUADGRI&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e6,#0e1116);--ink:light-dark(#1d1a14,#f2f4f7);--card:light-dark(#fffdf8,#181d25);--line:light-dark(#e7dece,#262d38);--mut:light-dark(#8a8170,#8b93a1);--soft:light-dark(#efe7d7,#1f252f);--hl:#fff;--onhl:#0e1116;--chip:rgba(0,0,0,.14);--yel:#ffcf33;--ok:light-dark(#1f7a4d,#5fd39a);--red:#22c55e;--l:#9df0b9;--d:#15803d;--on:#04140a;--redk:light-dark(#15803d,#4ade80);--g:linear-gradient(135deg,var(--l) 0%,var(--red) 45%,var(--d) 70%,color-mix(in srgb,var(--l) 70%,var(--red)) 100%)}
 :root[data-c=bleu]{--red:#3b82f6;--l:#a9c8ff;--d:#1d4ed8;--on:#fff;--redk:light-dark(#1d4ed8,#7aa7ff)}
@@ -38,9 +39,9 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
 .top{background:var(--g);color:var(--on)}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap}
-.brand{font-weight:900;font-size:20px;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand{font:900 21px/1 'Archivo','Space Grotesk',system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:9px}
 .brand i{display:inline-grid;grid-template-columns:repeat(3,7px);gap:2px}
-.brand i b{width:7px;height:7px;background:var(--on);border-radius:2px}.brand i b:nth-child(even){opacity:.45}
+.brand i b{width:7px;height:7px;background:var(--on);border-radius:2px;opacity:.3}.brand i b:nth-child(n+3):nth-child(-n+5){opacity:1}
 .top .sp{flex:1}
 .acct{min-height:38px;padding:0 14px;font-size:15px;background:var(--chip);color:var(--on)}
 .av{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:var(--on);color:var(--red);font-weight:900;overflow:hidden;border:2px solid var(--on)}
@@ -64,7 +65,7 @@ body.landing .top{display:none}
 .lcard .cell .pv{font-size:7.5px;right:4px;bottom:3px}
 .land::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 40%,var(--bg) 72%)}
 .lfoot{position:relative;z-index:2;width:100%;padding-bottom:30px}
-.lfoot .brand{font-size:18px;margin-bottom:8px}.lfoot .brand i b{background:var(--ink)}
+.lfoot .brand{font-size:22px;margin-bottom:10px}.lfoot .brand i{grid-template-columns:repeat(3,9px)}.lfoot .brand i b{width:9px;height:9px;background:var(--ink);opacity:.2}.lfoot .brand i b:nth-child(n+3):nth-child(-n+5){background:linear-gradient(135deg,#9df0b9,#22c55e 45%,#15803d 85%);opacity:1}
 .lfoot h1{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.02em;margin:0 0 22px}
 .lfoot .gbtn{width:100%;max-width:420px;min-height:52px;border:0;border-radius:14px;background:#fff;color:#1f1f1f;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 @media(min-width:800px){.wall{left:auto;right:-120px;top:-80px;width:900px;grid-template-columns:repeat(3,280px);gap:22px}.lcard{padding:10px;border-radius:18px}.lcard h4{font-size:15px;padding:6px 10px}.lcard .grid{gap:6px}.lcard .cell{font-size:13px;padding:10px 5px 15px;border-radius:9px}.lcard .cell .pv{font-size:10px;right:6px;bottom:4px}

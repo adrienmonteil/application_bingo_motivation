@@ -1,4 +1,4 @@
--- Bingo entre amis : base de données Supabase
+-- SquadGrid : base de données Supabase
 -- Tout est préfixé « bingo_ » : peut s'installer dans un projet Supabase existant sans toucher au reste.
 -- À coller dans Supabase > SQL Editor > New query, puis « Run ». Peut être relancé sans risque (mise à jour).
 
@@ -175,6 +175,43 @@ language sql stable security definer set search_path = public as $$
   order by g.created_at desc
 $$;
 
+-- Un joueur quitte un bingo (ses cases sont effacées).
+create or replace function public.bingo_leave(p_player uuid, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from bingo_player_keys where player_id = p_player and secret = p_secret) then
+    raise exception 'clé invalide';
+  end if;
+  delete from bingo_players where id = p_player;
+end $$;
+
+-- Profil (pseudo, thème, couleur) : chacun ne voit et ne modifie que le sien.
+create table if not exists public.bingo_profiles (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  pseudo text check (char_length(pseudo) <= 30),
+  theme text check (theme in ('auto', 'light', 'dark')),
+  color text check (color in ('vert', 'bleu', 'rouge', 'violet', 'dore')),
+  updated_at timestamptz not null default now()
+);
+alter table public.bingo_profiles enable row level security;
+revoke all on public.bingo_profiles from anon;
+grant select, insert, update on public.bingo_profiles to authenticated;
+drop policy if exists "soi" on public.bingo_profiles;
+create policy "soi" on public.bingo_profiles for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Suppression du compte : bingos créés (pour tous), participations, profil, puis le compte lui-même.
+create or replace function public.bingo_delete_account()
+returns void language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'non connecté'; end if;
+  delete from bingo_games g using bingo_admin_keys a where a.bingo_id = g.id and a.user_id = v_uid;
+  delete from bingo_players p using bingo_player_keys k where k.player_id = p.id and k.user_id = v_uid;
+  delete from bingo_profiles where user_id = v_uid;
+  delete from auth.users where id = v_uid;
+end $$;
+
 revoke all on function public.bingo__token() from public, anon, authenticated;
 revoke all on function public.bingo__check_config(jsonb) from public, anon, authenticated;
 grant execute on function public.bingo_create(jsonb) to anon, authenticated;
@@ -187,6 +224,9 @@ revoke all on function public.bingo_claim(jsonb, jsonb) from public, anon;
 revoke all on function public.bingo_mine() from public, anon;
 grant execute on function public.bingo_claim(jsonb, jsonb) to authenticated;
 grant execute on function public.bingo_mine() to authenticated;
+grant execute on function public.bingo_leave(uuid, text) to anon, authenticated;
+revoke all on function public.bingo_delete_account() from public, anon;
+grant execute on function public.bingo_delete_account() to authenticated;
 
 -- Classement en direct
 do $$ begin

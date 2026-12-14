@@ -47,13 +47,12 @@ h3{margin:0}
 .ecols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 .grid{display:grid;gap:5px;background:var(--ink);padding:5px;border-radius:16px;max-width:640px}
-.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:12px 4px 4px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
-@media(max-width:700px){.cell{aspect-ratio:auto;min-height:68px;font-size:12px!important;padding:13px 3px 5px}}
-.g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px;padding-top:10px}
-.cell .pts{position:absolute;top:4px;right:5px;display:flex;gap:2px}
-.cell .pts b{width:5px;height:5px;border-radius:50%;background:var(--red)}
+.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:6px 4px 17px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
+@media(max-width:700px){.cell{aspect-ratio:auto;min-height:68px;font-size:12px!important;padding:6px 3px 17px}}
+.g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px}
+.cell .pv{position:absolute;bottom:4px;right:6px;font-size:12px;font-weight:800;line-height:1;color:var(--redk)}
 .cell.on{background:var(--red);color:#fff}
-.cell.on .pts b{background:#fff}
+.cell.on .pv{color:#fff}
 .cell.on::after{content:"";position:absolute;inset:12%;border:3px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
 .cell.ln{box-shadow:inset 0 0 0 4px var(--yel)}
 .cell.empty{background:var(--soft);color:var(--redk);font-style:italic}
@@ -146,6 +145,8 @@ const phase=b=>dayDiff(b.start)>0?'avant':dayDiff(b.end)<0?'fini':'en cours';
 const status=b=>{const p=phase(b);if(p==='avant'){const d=dayDiff(b.start);return d===1?'Commence demain':'Commence dans '+d+' j'}if(p==='fini')return 'Terminé';const d=dayDiff(b.end);return d===0?'Dernier jour':'J-'+d};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
 const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
+const has=v=>v!==null&&v!==undefined&&v!=='';
+const ptl=v=>`<span class="pv">${+v} pt${+v>1?'s':''}</span>`;
 const base=()=>location.href.split('#')[0];
 
 
@@ -314,11 +315,11 @@ function renderEditor(existing){
     const any=total>0;
     const tot=v=>any?`<div class="tot">${v}</div>`:'<div></div>';
     let h='';
-    for(let r=0;r<n;r++){for(let c=0;c<n;c++){const i=r*n+c,x=draft.cells[i];h+=`<button type="button" class="cell${x.name.trim()&&x.pts?'':' empty'}${draft.sel===i?' sel':''}" data-i="${i}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+x.pts||0))}</span>${esc(x.name.trim())}</button>`}h+=tot(L['r'+r])}
+    for(let r=0;r<n;r++){for(let c=0;c<n;c++){const i=r*n+c,x=draft.cells[i];h+=`<button type="button" class="cell${x.name.trim()&&has(x.pts)?'':' empty'}${draft.sel===i?' sel':''}" data-i="${i}">${has(x.pts)?ptl(x.pts):''}${esc(x.name.trim())}</button>`}h+=tot(L['r'+r])}
     for(let c=0;c<n;c++)h+=tot(L['c'+c]);
     h+=any?`<div class="corner" title="Diagonales"><span class="tot">↘ ${L.d0}</span><span class="tot">↙ ${L.d1}</span></div>`:'<div></div>';
     F('bal').innerHTML=`<div class="bal g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr)) 44px;grid-auto-rows:auto"><div class="grid g${n}" style="grid-column:1/-1;display:contents">${h}</div></div>`;
-    const vals=Object.values(L),mx=Math.max(...vals),mn=Math.min(...vals),allPts=draft.cells.every(c=>c.pts);
+    const vals=Object.values(L),mx=Math.max(...vals),mn=Math.min(...vals),allPts=draft.cells.every(c=>has(c.pts));
     F('st').textContent=!any?'':!allPts?'Points à compléter.':mx===mn?`Toutes les lignes valent ${mx} pts.`:`Les lignes valent de ${mn} à ${mx} pts.`;
     F('auto').hidden=!allPts||mx===mn;
   }
@@ -327,7 +328,7 @@ function renderEditor(existing){
     F('pn').innerHTML=`<h3>Case ${i+1}</h3>
      <div><label for="cn">Nom</label><input id="cn" maxlength="${NAME_MAX}" value="${esc(x.name)}" class="${x.name.trim()?'':'bad'}"><div class="cnt" id="cnc">${x.name.length}/${NAME_MAX}</div></div>
      <div> <label for="cd">Description (facultatif)</label><textarea id="cd" rows="2" maxlength="${DESC_MAX}" >${esc(x.desc||'')}</textarea></div>
-     <div class="fields"><div><label for="cp">Points</label><select id="cp" class="w-d ${x.pts?'':'bad'}"><option value=""${x.pts?'':' selected'} disabled>—</option>${[...Array(PTS_MAX).keys()].map(k=>k+1).map(p=>`<option value="${p}"${+x.pts===p?' selected':''}>${plural(p,'point')}</option>`).join('')}</select></div>
+     <div class="fields"><div><label for="cp">Points</label><select id="cp" class="w-d ${has(x.pts)?'':'bad'}"><option value=""${has(x.pts)?'':' selected'} disabled>—</option>${[...Array(PTS_MAX+1).keys()].map(p=>`<option value="${p}"${has(x.pts)&&+x.pts===p?' selected':''}>${plural(p,'point')}</option>`).join('')}</select></div>
      <div><label for="cm">Position</label><select id="cm" class="w-s">${[...Array(N).keys()].map(k=>`<option value="${k}"${k===i?' selected':''}>${k+1}</option>`).join('')}</select></div></div>
      <div class="actions"><button type="button" class="ghost" id="pv" aria-label="Case précédente"${i?'':' disabled'}>←</button><button type="button" class="ghost" id="nx" aria-label="Case suivante"${i<N-1?'':' disabled'}>→</button></div>`;
     F('cn').oninput=e=>{x.name=e.target.value;F('cnc').textContent=x.name.length+'/'+NAME_MAX;e.target.classList.toggle('bad',!x.name.trim());drawGrid()};
@@ -343,12 +344,12 @@ function renderEditor(existing){
     F('sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const keep=draft.cells;draft.size=+b.dataset.n;draft.cells=fitCells({size:draft.size,cells:keep.filter(c=>c.name.trim()).concat(keep.filter(c=>!c.name.trim()))});if(draft.sel!=null)draft.sel=Math.min(draft.sel,draft.size**2-1);sizeBtns();drawGrid();drawPanel()};
   }
   F('f').onsubmit=async e=>{e.preventDefault();
-    const n=draft.size,cells=draft.cells.slice(0,n*n).map(c=>({name:String(c.name).trim().slice(0,NAME_MAX),desc:String(c.desc||'').trim().slice(0,DESC_MAX),pts:Math.min(PTS_MAX,Math.max(0,Math.round(+c.pts)||0))}));
+    const n=draft.size,cells=draft.cells.slice(0,n*n).map(c=>({name:String(c.name).trim().slice(0,NAME_MAX),desc:String(c.desc||'').trim().slice(0,DESC_MAX),pts:has(c.pts)?Math.min(PTS_MAX,Math.max(0,Math.round(+c.pts)||0)):null}));
     if(!String(draft.title).trim())return F('ti').focus(),toast('Donne un nom au bingo.');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.start))return F('sd').focus(),toast('Choisis une date de début.');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.end))return F('ed').focus(),toast('Choisis une date de fin.');
     if(draft.end<draft.start)return F('ed').focus(),toast('La date de fin doit être après le début.');
-    const empty=cells.findIndex(c=>!c.name||!c.pts);if(empty>=0){draft.sel=empty;drawGrid();drawPanel();const miss=!cells[empty].name;F(miss?'cn':'cp').focus();return toast(`Case ${empty+1} : ${miss?'nom':'points'} manquant${miss?'':'s'}.`)}
+    const empty=cells.findIndex(c=>!c.name||c.pts===null);if(empty>=0){draft.sel=empty;drawGrid();drawPanel();const miss=!cells[empty].name;F(miss?'cn':'cp').focus();return toast(`Case ${empty+1} : ${miss?'nom':'points'} manquant${miss?'':'s'}.`)}
     if(!edit&&!String(draft.name).trim())return F('nm').focus(),toast('Indique ton pseudo.');
     const cfg={title:String(draft.title).trim(),size:n,start:draft.start,end:draft.end,cells,
       bonusLine:Math.max(0,Math.round(+draft.bonusLine)||0),bonusFull:Math.max(0,Math.round(+draft.bonusFull)||0),
@@ -389,7 +390,7 @@ function renderBingo(){
   const n=b.size,m=me(),mp=m&&players.find(p=>p.id===m.pid),ph=phase(b),admin=!!adminKey(b.id);
   const s=mp?score(b,mp.ticks):null;
   const ranked=rankPlayers(b,players);
-  const cells=b.cells.map((c,i)=>{const on=!!mp?.ticks?.[i];return `<button type="button" class="cell${on?' on':''}${s?.lnCells.has(i)?' ln':''}" data-i="${i}" aria-label="${esc(c.name)}, ${plural(c.pts,'point')}${on?', validée':''}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+c.pts||1))}</span>${esc(c.name)}</button>`}).join('');
+  const cells=b.cells.map((c,i)=>{const on=!!mp?.ticks?.[i];return `<button type="button" class="cell${on?' on':''}${s?.lnCells.has(i)?' ln':''}" data-i="${i}" aria-label="${esc(c.name)}, ${plural(c.pts,'point')}${on?', validée':''}">${ptl(c.pts)}${esc(c.name)}</button>`}).join('');
   const board=ranked.map(p=>`<div class="row${p.id===m?.pid?' me':''}${ph==='fini'&&p.win?' win':''}${ph==='fini'&&p.lose?' lose':''}"><div class="rk">${p.rank}</div><div><div class="nm">${esc(p.name||'Joueur')}${p.id===m?.pid?' (toi)':''}${p.win?`<span class="tag">${ph==='fini'?'Gagnant':'Dans les gagnants'}</span>`:''}${p.lose?`<span class="tag l">${ph==='fini'?'Perdant':'Zone gage'}</span>`:''}</div><div class="small">${p.s.count}/${n*n} cases · ${plural(p.s.pts,'pt')}${p.s.lines?` · ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' · grille complète':''}</div><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(i=>`<b class="${p.ticks?.[i]?'on':''}"></b>`).join('')}</div></div><div class="sc">${p.s.total}<small> pt${p.s.total>1?'s':''}</small>${admin&&p.id!==m?.pid?`<br><button type="button" class="link" data-kick="${esc(p.id)}" style="min-height:32px;font-size:13px">Retirer</button>`:''}</div></div>`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
   const feed=players.flatMap(p=>Object.entries(p.ticks||{}).map(([i,t])=>({p,i,t}))).sort((a,c)=>(c.t.at||0)-(a.t.at||0)).slice(0,15)
     .map(({p,i,t})=>`<li><b>${esc(p.name)}</b> a validé « ${esc(b.cells[i]?.name)} » <span class="small">· ${esc(fmtT(t.at||0))}</span>${t.note?`<q>${esc(t.note)}</q>`:''}</li>`).join('');
@@ -455,7 +456,7 @@ function openCell(i){
   ${!mp?`<p style="margin:0" class="small">Rejoins le bingo pour valider cette case.</p>`:t?`<p style="margin:0">Validée le ${esc(fmtT(t.at||0))}.</p>${t.note?`<div class="note">${esc(t.note)}</div>`:''}`:ph==='avant'?`<p style="margin:0" class="small">Le bingo commence le ${esc(fmtD(b.start))}.</p>`:ph==='fini'?'<p style="margin:0" class="small">Le bingo est terminé.</p>':`<div><label for="nt">Commentaire</label><textarea id="nt" rows="3" maxlength="280" placeholder="Ex. 2 h 15, 18 km"></textarea></div>`}
   <div class="actions">${mp&&ph==='en cours'?(t?'<button type="button" class="ghost" id="un">Annuler la case</button>':'<button type="button" class="red" id="ok">Valider la case</button>'):''}<button type="button" class="link" id="cl">Fermer</button></div>`;
   openSheet();
-  const ok=$('#ok');if(ok)ok.onclick=()=>{saveTicks({...(mp.ticks||{}),[i]:{at:Date.now(),note:($('#nt').value||'').trim().slice(0,280)}});closeSheet();toast('+'+plural(c.pts,'point'))};
+  const ok=$('#ok');if(ok)ok.onclick=()=>{saveTicks({...(mp.ticks||{}),[i]:{at:Date.now(),note:($('#nt').value||'').trim().slice(0,280)}});closeSheet();toast(+c.pts?'+'+plural(c.pts,'point'):'Case validée')};
   const un=$('#un');if(un)un.onclick=()=>{const tk={...(mp.ticks||{})};delete tk[i];saveTicks(tk);closeSheet()};
 }
 function openSheet(){$('#ov').hidden=false;$('#cl').onclick=closeSheet;($('#nt')||$('#ok')||$('#cl')).focus()}

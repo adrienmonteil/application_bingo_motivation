@@ -142,15 +142,6 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(
 const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
 const base=()=>location.href.split('#')[0];
 
-// ---------- Modèles ----------
-const C=(name,pts,desc='')=>({name,desc,pts});
-const TPL={
-trail:{label:'Trail et course',title:'Bingo du traileur',theme:'Trail',cells:[C('Sortie longue de plus de 2 h',2),C('Séance de fractionné',1),C('500 m D+ en une sortie',2),C('Sortie avant 7 h',1),C('3 renfos dans la semaine',2,'Gainage, squats, fentes : au moins 20 min chacun.'),C('Courir sous la pluie',1),C('Sortie avec un ami',1),C('Nouveau sentier',1,'Un chemin jamais emprunté.'),C("Étirements 5 jours d'affilée",2),C('10 répétitions en côte',2),C('Sortie de nuit à la frontale',2),C('3 sorties dans la semaine',2),C('1000 m D+ en une sortie',3),C('Une course avec dossard',3),C('Sortie de plus de 25 km',3),C('Reconnaissance du parcours',2)]},
-sport:{label:'Sport en général',title:'Bingo sport',theme:'Sport',cells:[C('3 séances dans la semaine',2),C('Essayer un nouveau sport',2),C('Séance à plusieurs',1),C('10 000 pas 5 jours',2),C('Séance avant 8 h',1),C("Gainage 5 jours d'affilée",2),C('Trajet à pied ou à vélo',1),C("Séance d'1 h 30",2),C('Monter 20 étages',1),C('Étirements après chaque séance',2,'Pendant une semaine.'),C('Sortie vélo de 50 km',3),C('1 km de natation',2),C('Une compétition',3),C('Séance sous la pluie',1),C('Yoga ou mobilité',1),C('Semaine complète du plan',3)]},
-menage:{label:'Ménage',title:'Bingo du ménage',theme:'Ménage',cells:[C('Nettoyer le frigo',2),C('Faire les vitres',2),C('Trier un placard',2),C('Lit fait 7 jours de suite',2),C('Vaisselle chaque soir 1 semaine',3),C('Détartrer la salle de bain',2),C('Aspirateur sous les meubles',1),C('Donner 5 objets',1),C('Linge plié le jour même',1),C('Nettoyer le four',3),C('Descendre les encombrants',2),C('Poubelles sorties 1 mois',2),C('Laver les rideaux',2),C("Ranger l'entrée",1),C('Plan de travail vide le soir',1),C("Grand ménage d'une pièce",3)]},
-asso:{label:'Association',title:"Bingo de l'asso",theme:'Association',cells:[C('Recruter un bénévole',3),C('Publier une actu',1),C('Mails traités en 48 h',1),C('Animer une réunion',2),C('Monter un partenariat',3),C('Mettre à jour le site',1),C('Tenir un stand',2),C('Remercier 5 bénévoles',1),C('Boucler une subvention',3),C('Rédiger un compte rendu',1),C('Organiser un événement',3),C('Former un nouveau',2),C('Ranger le local',1),C('Relancer les cotisations',2),C("Photo de l'équipe",1),C('Bilan de fin de saison',2)]},
-travail:{label:'Travail',title:'Bingo du boulot',theme:'Travail',cells:[C('Inbox à zéro',2),C('Journée sans réunion',2),C('Finir une tâche qui traîne',2),C('Déjeuner avec un collègue',1),C('Présenter en réunion',2),C('Documenter un process',2),C("Pause loin de l'écran 5 jours",1),C('Aider un collègue',1),C('Bloquer 2 h de concentration',1),C('Apprendre un raccourci',1),C('Livrer avant la date',3),C('Dire non à une demande',2),C('Ranger son bureau',1),C("Feedback à quelqu'un",1),C("Former quelqu'un",2),C("Partir à l'heure 5 jours",3)]}
-};
 
 // ---------- Stockage : Supabase ou démo locale ----------
 function makeSupabase(){
@@ -269,19 +260,17 @@ function renderHome(){
 // ---------- Éditeur ----------
 function blankDraft(){
   const s=new Date(),e=new Date();e.setDate(e.getDate()+30);
-  const t=TPL.trail;
-  return{tpl:'trail',title:t.title,theme:t.theme,size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,winners:1,losers:1,reward:'',gage:'',cells:t.cells.map(c=>({...c})),name:lastName(),sel:0};
+  return{title:'',theme:'',size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,winners:1,losers:1,reward:'',gage:'',cells:[],name:lastName(),sel:0};
 }
 function fitCells(d){const N=d.size*d.size;const c=d.cells.slice(0,N);while(c.length<N)c.push({name:'',desc:'',pts:1});return c}
 
 function renderEditor(existing){
   const edit=!!existing;
-  draft=edit?{...existing,cells:existing.cells.map(c=>({...c})),sel:0,tpl:''}:blankDraft();
+  draft=edit?{...existing,cells:existing.cells.map(c=>({...c})),sel:0}:blankDraft();
   app.innerHTML=`<div class="hero"><div class="wrap"><h1>${edit?'Modifier le bingo':'Nouveau bingo'}</h1></div></div>
   <div class="wrap"><section><form class="form" id="f" novalidate>
   <fieldset><legend>Le bingo</legend>
-   <div class="two">${edit?'':`<div><label for="tpl">Modèle</label><select id="tpl">${Object.entries(TPL).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('')}<option value="vide">Grille vide</option></select></div>`}
-   <div><label for="ti">Nom du bingo *</label><input id="ti" maxlength="80" required></div><div><label for="th">Thème</label><input id="th" maxlength="40"></div></div>
+   <div class="two"><div><label for="ti">Nom du bingo *</label><input id="ti" maxlength="80" required></div><div><label for="th">Thème</label><input id="th" maxlength="40"></div></div>
    <div class="two"><div><label for="sd">Date de début *</label><input id="sd" type="date" required></div><div><label for="ed">Date de fin *</label><input id="ed" type="date" required></div>${edit?'':`<div><label for="nm">Ton pseudo *</label><input id="nm" maxlength="30" placeholder="Ex. Adrien"></div>`}</div>
   </fieldset>
   <fieldset><legend>La grille</legend>
@@ -302,7 +291,7 @@ function renderEditor(existing){
   const F=id=>document.getElementById(id);
   const map=[['title','ti'],['theme','th'],['start','sd'],['end','ed'],['bonusLine','bl'],['bonusFull','bf'],['winners','wn'],['losers','lo'],['reward','rw'],['gage','gg']];
   if(!edit)map.push(['name','nm']);
-  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit){F('tpl').value=draft.tpl;sizeBtns()}draft.cells=fitCells(draft);drawGrid();drawPanel()};
+  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit)sizeBtns();draft.cells=fitCells(draft);drawGrid();drawPanel()};
   const sizeBtns=()=>F('sz').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===draft.size));
   for(const[k,id] of map)F(id).addEventListener('input',e=>draft[k]=e.target.value);
   function drawGrid(){
@@ -336,7 +325,6 @@ function renderEditor(existing){
   F('auto').onclick=()=>{const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
   F('mix').onclick=()=>{const a=draft.cells;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}drawGrid();drawPanel()};
   if(!edit){
-    F('tpl').onchange=e=>{draft.tpl=e.target.value;const t=TPL[draft.tpl];if(t){draft.title=t.title;draft.theme=t.theme;draft.cells=t.cells.map(c=>({...c}))}else{draft.title='';draft.theme='';draft.cells=[]}draft.sel=0;fill()};
     F('sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const keep=draft.cells;draft.size=+b.dataset.n;draft.cells=fitCells({size:draft.size,cells:keep.filter(c=>c.name.trim()).concat(keep.filter(c=>!c.name.trim()))});draft.sel=Math.min(draft.sel,draft.size**2-1);sizeBtns();drawGrid();drawPanel()};
   }
   F('f').onsubmit=async e=>{e.preventDefault();

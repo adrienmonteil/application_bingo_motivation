@@ -1,6 +1,6 @@
 -- Bingo entre amis : base de données Supabase
 -- Tout est préfixé « bingo_ » : peut s'installer dans un projet Supabase existant sans toucher au reste.
--- À coller une seule fois dans Supabase > SQL Editor > New query, puis « Run ».
+-- À coller dans Supabase > SQL Editor > New query, puis « Run ». Peut être relancé sans risque (mise à jour).
 
 create table if not exists public.bingo_games (
   id text primary key,
@@ -26,6 +26,12 @@ create table if not exists public.bingo_player_keys (
   player_id uuid primary key references public.bingo_players(id) on delete cascade,
   secret text not null
 );
+
+-- Comptes (Supabase Auth) : un bingo hôte ou un joueur peut être rattaché à un compte.
+alter table public.bingo_admin_keys add column if not exists user_id uuid references auth.users(id) on delete set null;
+alter table public.bingo_player_keys add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists bingo_admin_keys_user_idx on public.bingo_admin_keys(user_id);
+create index if not exists bingo_player_keys_user_idx on public.bingo_player_keys(user_id);
 
 -- Lecture publique des bingos et joueurs (il faut connaître l'identifiant du bingo).
 -- Aucune écriture directe : tout passe par les fonctions ci-dessous.
@@ -65,7 +71,7 @@ declare v_id text := substr(public.bingo__token(), 1, 12); v_key text := public.
 begin
   perform public.bingo__check_config(p_config);
   insert into bingo_games(id, config) values (v_id, p_config);
-  insert into bingo_admin_keys(bingo_id, key) values (v_id, v_key);
+  insert into bingo_admin_keys(bingo_id, key, user_id) values (v_id, v_key, auth.uid());
   return json_build_object('id', v_id, 'key', v_key);
 end $$;
 
@@ -96,9 +102,16 @@ returns json language plpgsql security definer set search_path = public as $$
 declare v_pid uuid; v_secret text := public.bingo__token();
 begin
   if not exists (select 1 from bingo_games where id = p_bingo) then raise exception 'bingo introuvable'; end if;
+  -- un compte = un seul joueur par bingo
+  if auth.uid() is not null then
+    select p.id, k.secret into v_pid, v_secret from bingo_players p join bingo_player_keys k on k.player_id = p.id
+      where p.bingo_id = p_bingo and k.user_id = auth.uid() limit 1;
+    if v_pid is not null then return json_build_object('player_id', v_pid, 'secret', v_secret); end if;
+    v_secret := public.bingo__token();
+  end if;
   if (select count(*) from bingo_players where bingo_id = p_bingo) >= 50 then raise exception 'bingo complet'; end if;
   insert into bingo_players(bingo_id, name) values (p_bingo, btrim(p_name)) returning id into v_pid;
-  insert into bingo_player_keys(player_id, secret) values (v_pid, v_secret);
+  insert into bingo_player_keys(player_id, secret, user_id) values (v_pid, v_secret, auth.uid());
   return json_build_object('player_id', v_pid, 'secret', v_secret);
 end $$;
 
@@ -127,6 +140,41 @@ begin
   delete from bingo_players where id = p_player and bingo_id = p_bingo;
 end $$;
 
+-- Rattache au compte connecté les bingos créés ou rejoints sans compte (clés gardées sur l'appareil).
+create or replace function public.bingo_claim(p_admins jsonb, p_players jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare x jsonb;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if jsonb_array_length(coalesce(p_admins, '[]')) > 500 or jsonb_array_length(coalesce(p_players, '[]')) > 500 then
+    raise exception 'trop de données';
+  end if;
+  for x in select * from jsonb_array_elements(coalesce(p_admins, '[]')) loop
+    update bingo_admin_keys set user_id = auth.uid()
+      where bingo_id = x->>'id' and key = x->>'key' and user_id is null;
+  end loop;
+  for x in select * from jsonb_array_elements(coalesce(p_players, '[]')) loop
+    update bingo_player_keys k set user_id = auth.uid()
+      where k.player_id::text = x->>'pid' and k.secret = x->>'secret' and k.user_id is null
+        and not exists (select 1 from bingo_player_keys k2 join bingo_players p2 on p2.id = k2.player_id
+                        join bingo_players p on p.id = k.player_id
+                        where k2.user_id = auth.uid() and p2.bingo_id = p.bingo_id);
+  end loop;
+end $$;
+
+-- Les bingos du compte connecté, avec ses clés (hôte et joueur).
+create or replace function public.bingo_mine()
+returns table(id text, config jsonb, key text, player_id uuid, secret text)
+language sql stable security definer set search_path = public as $$
+  select g.id, g.config, a.key, pl.id, pl.secret
+  from bingo_games g
+  left join bingo_admin_keys a on a.bingo_id = g.id and a.user_id = auth.uid()
+  left join lateral (select p.id, k.secret from bingo_players p join bingo_player_keys k on k.player_id = p.id
+                     where p.bingo_id = g.id and k.user_id = auth.uid() limit 1) pl on true
+  where auth.uid() is not null and (a.bingo_id is not null or pl.id is not null)
+  order by g.created_at desc
+$$;
+
 revoke all on function public.bingo__token() from public, anon, authenticated;
 revoke all on function public.bingo__check_config(jsonb) from public, anon, authenticated;
 grant execute on function public.bingo_create(jsonb) to anon, authenticated;
@@ -135,6 +183,10 @@ grant execute on function public.bingo_delete(text, text) to anon, authenticated
 grant execute on function public.bingo_join(text, text) to anon, authenticated;
 grant execute on function public.bingo_set_ticks(uuid, text, jsonb) to anon, authenticated;
 grant execute on function public.bingo_remove_player(text, text, uuid) to anon, authenticated;
+revoke all on function public.bingo_claim(jsonb, jsonb) from public, anon;
+revoke all on function public.bingo_mine() from public, anon;
+grant execute on function public.bingo_claim(jsonb, jsonb) to authenticated;
+grant execute on function public.bingo_mine() to authenticated;
 
 -- Classement en direct
 do $$ begin

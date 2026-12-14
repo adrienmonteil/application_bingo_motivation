@@ -58,7 +58,7 @@ h3{margin:0}
 .cell:hover:not(:disabled){filter:brightness(.96)}
 /* éditeur avec totaux */
 .bal{display:grid;gap:5px;max-width:700px}
-.bal .tot{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border-radius:8px;background:var(--soft);padding:2px}
+.bal .tot{align-self:center;justify-self:center;min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border-radius:8px;background:var(--soft);padding:2px}
 .bal .tot.hi{background:var(--red);color:#fff}.bal .tot.lo{background:var(--ink);color:var(--bg)}
 .bal .cell{border:2px solid var(--line)}
 .bal .corner{font-size:11px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
@@ -112,7 +112,7 @@ footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 </head><body>
-<header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Bingo entre amis</a><span class="sp"></span><button id="newb" type="button" class="white">Créer un bingo</button></div></header>
+<header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Bingo entre amis</a></div></header>
 <div id="demo" class="demo" hidden>Mode démo</div>
 <main id="app"><div class="wrap"><p class="load">Chargement…</p></div></main>
 <div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
@@ -444,7 +444,6 @@ function openSheet(){$('#ov').hidden=false;$('#cl').onclick=closeSheet;($('#nt')
 function closeSheet(){$('#ov').hidden=true}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-$('#newb').onclick=()=>location.hash='nouveau';
 window.addEventListener('hashchange',onRoute);
 onRoute();
 }

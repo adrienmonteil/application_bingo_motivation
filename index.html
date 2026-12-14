@@ -84,6 +84,12 @@ h3{margin:0}
 .card:hover{border-color:var(--red)}
 .card h3{margin:0 0 4px;font-size:19px;line-height:1.2}
 .form{display:grid;gap:18px}
+.fields{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end}
+.w-s{width:96px}.w-d{width:180px}.w-m{width:240px}.w-l{width:min(100%,460px)}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:17px;font-weight:800;margin:0;cursor:pointer;width:max-content}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
+.opt{display:grid;gap:10px}.opt+.opt{border-top:2px solid var(--line);padding-top:14px}
+.warn{background:var(--yel);color:#1d1410;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .seg button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
@@ -260,40 +266,48 @@ function renderHome(){
 // ---------- Éditeur ----------
 function blankDraft(){
   const s=new Date(),e=new Date();e.setDate(e.getDate()+30);
-  return{title:'',size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,winners:1,losers:1,reward:'',gage:'',cells:[],name:lastName(),sel:null};
+  return{title:'',size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,wOn:true,lOn:true,winners:1,losers:1,reward:'',gage:'',cells:[],name:lastName(),sel:null};
 }
 function fitCells(d){const N=d.size*d.size;const c=d.cells.slice(0,N);while(c.length<N)c.push({name:'',desc:'',pts:null});return c}
 
 function renderEditor(existing){
   const edit=!!existing;
-  draft=edit?{...existing,cells:existing.cells.map(c=>({...c})),sel:null}:blankDraft();
+  draft=edit?{...existing,wOn:+existing.winners>0,lOn:+existing.losers>0,winners:+existing.winners||1,losers:+existing.losers||1,cells:existing.cells.map(c=>({...c})),sel:null}:blankDraft();
   app.innerHTML=`<div class="hero"><div class="wrap"><h1>${edit?'Modifier le bingo':'Nouveau bingo'}</h1></div></div>
   <div class="wrap"><section><form class="form" id="f" novalidate>
   <fieldset><legend>Le bingo</legend>
-   <div class="two"><div><label for="ti">Nom du bingo *</label><input id="ti" maxlength="80" required></div></div>
-   <div class="two"><div><label for="sd">Date de début *</label><input id="sd" type="date" required></div><div><label for="ed">Date de fin *</label><input id="ed" type="date" required></div>${edit?'':`<div><label for="nm">Ton pseudo *</label><input id="nm" maxlength="30" placeholder="Ex. Adrien"></div>`}</div>
+   <div class="fields"><div class="w-l"><label for="ti">Nom du bingo</label><input id="ti" maxlength="60" required></div>${edit?'':`<div class="w-m"><label for="nm">Ton pseudo</label><input id="nm" maxlength="30" required></div>`}</div>
+   <div class="fields"><div class="w-d"><label for="sd">Début</label><input id="sd" type="date" required></div><div class="w-d"><label for="ed">Fin</label><input id="ed" type="date" required></div></div>
   </fieldset>
   <fieldset><legend>La grille</legend>
    ${edit?'':`<div><label>Taille</label><div class="seg" id="sz">${[3,4,5,6].map(n=>`<button type="button" data-n="${n}">${n}×${n}</button>`).join('')}</div></div>`}
    <div class="cols" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
     <div><div id="bal"></div>
-     <div class="actions"><button type="button" class="red" id="auto">Équilibrer automatiquement</button><button type="button" class="ghost" id="mix">Mélanger</button></div></div>
+     <div class="actions" style="margin-top:12px"><button type="button" class="red" id="auto">Équilibrer automatiquement</button></div></div>
     <div><div class="panel" id="pn"></div><div class="stats" id="st" style="margin-top:12px"></div></div>
    </div>
   </fieldset>
-  <fieldset><legend>Bonus</legend><div class="two"><div><label for="bl">Ligne complète</label><input id="bl" type="number" min="0" max="50" inputmode="numeric"></div><div><label for="bf">Grille complète</label><input id="bf" type="number" min="0" max="200" inputmode="numeric"></div></div></fieldset>
-  <fieldset><legend>Gagnants et perdants</legend>
-   <div class="two"><div><label for="wn">Nombre de gagnants</label><input id="wn" type="number" min="0" max="10" inputmode="numeric"></div><div><label for="lo">Nombre de perdants</label><input id="lo" type="number" min="0" max="10" inputmode="numeric"></div></div>
-   <div class="two"><div><label for="rw">Récompense</label><textarea id="rw" rows="2" maxlength="200" placeholder="Ex. Choisit le prochain resto"></textarea></div><div><label for="gg">Gage</label><textarea id="gg" rows="2" maxlength="200" placeholder="Ex. Offre une tablette de chocolat"></textarea></div></div>
+  <fieldset><legend>Bonus</legend><div class="fields"><div><label for="bl">Ligne, colonne ou diagonale complète</label><input id="bl" class="w-s" type="number" min="0" max="50" inputmode="numeric"></div><div><label for="bf">Grille complète</label><input id="bf" class="w-s" type="number" min="0" max="200" inputmode="numeric"></div></div></fieldset>
+  <fieldset><legend>Fin du bingo</legend>
+   <div class="opt"><label class="chk"><input type="checkbox" id="wc">Désigner des gagnants</label>
+    <div class="fields" id="wbox"><div><label for="wn">Nombre</label><input id="wn" class="w-s" type="number" min="1" max="10" inputmode="numeric"></div><div class="w-l"><label for="rw">Récompense (facultatif)</label><input id="rw" maxlength="120"></div></div></div>
+   <div class="opt"><label class="chk"><input type="checkbox" id="lc">Désigner des perdants</label>
+    <div class="fields" id="lbox"><div><label for="lo">Nombre</label><input id="lo" class="w-s" type="number" min="1" max="10" inputmode="numeric"></div><div class="w-l"><label for="gg">Gage (facultatif)</label><input id="gg" maxlength="120"></div></div></div>
+   <div class="warn" id="wlw" hidden></div>
   </fieldset>
   <div class="actions"><button class="red" type="submit" id="go">${edit?'Enregistrer':'Créer le bingo'}</button><a href="${edit?'#b='+esc(existing.id):'#'}" class="small">Annuler</a></div>
   </form></section></div>`;
   const F=id=>document.getElementById(id);
   const map=[['title','ti'],['start','sd'],['end','ed'],['bonusLine','bl'],['bonusFull','bf'],['winners','wn'],['losers','lo'],['reward','rw'],['gage','gg']];
   if(!edit)map.push(['name','nm']);
-  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit)sizeBtns();draft.cells=fitCells(draft);drawGrid();drawPanel()};
+  const wl=()=>{F('wc').checked=draft.wOn;F('lc').checked=draft.lOn;F('wbox').hidden=!draft.wOn;F('lbox').hidden=!draft.lOn;
+    const tot=(draft.wOn?+draft.winners||0:0)+(draft.lOn?+draft.losers||0:0),np=edit?players.length:0,w=F('wlw');
+    w.hidden=!(edit&&np>0&&tot>np);if(!w.hidden)w.textContent=`${plural(draft.wOn?+draft.winners||0:0,'gagnant')} + ${plural(draft.lOn?+draft.losers||0:0,'perdant')} pour ${plural(np,'joueur')} : il y en aura moins à la fin.`};
+  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit)sizeBtns();draft.cells=fitCells(draft);wl();drawGrid();drawPanel()};
   const sizeBtns=()=>F('sz').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===draft.size));
-  for(const[k,id] of map)F(id).addEventListener('input',e=>draft[k]=e.target.value);
+  for(const[k,id] of map)F(id).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='winners'||k==='losers')wl()});
+  F('wc').onchange=e=>{draft.wOn=e.target.checked;wl();if(draft.wOn)F('wn').focus()};
+  F('lc').onchange=e=>{draft.lOn=e.target.checked;wl();if(draft.lOn)F('lo').focus()};
   function drawGrid(){
     const n=draft.size,pts=draft.cells.map(c=>+c.pts||0),total=pts.reduce((a,b)=>a+b,0),avg=total/n;
     const L=Object.fromEntries(lines(n).map(l=>[l.k,l.c.reduce((a,i)=>a+pts[i],0)]));
@@ -309,10 +323,10 @@ function renderEditor(existing){
   function drawPanel(){
     const i=draft.sel;if(i==null){F('pn').hidden=true;F('pn').innerHTML='';return}F('pn').hidden=false;const x=draft.cells[i],N=draft.cells.length;
     F('pn').innerHTML=`<h3>Case ${i+1}</h3>
-     <div><label for="cn">Nom *</label><input id="cn" maxlength="${NAME_MAX}" value="${esc(x.name)}" class="${x.name.trim()?'':'bad'}"><div class="cnt" id="cnc">${x.name.length}/${NAME_MAX}</div></div>
-     <div><label for="cd">Description (facultatif)</label><textarea id="cd" rows="3" maxlength="${DESC_MAX}" >${esc(x.desc||'')}</textarea></div>
-     <div class="two"><div><label for="cp">Points *</label><select id="cp" class="${x.pts?'':'bad'}"><option value=""${x.pts?'':' selected'} disabled>—</option>${[...Array(PTS_MAX).keys()].map(k=>k+1).map(p=>`<option value="${p}"${+x.pts===p?' selected':''}>${plural(p,'point')}</option>`).join('')}</select></div>
-     <div><label for="cm">Position</label><select id="cm">${[...Array(N).keys()].map(k=>`<option value="${k}"${k===i?' selected':''}>${k+1}</option>`).join('')}</select></div></div>
+     <div><label for="cn">Nom</label><input id="cn" maxlength="${NAME_MAX}" value="${esc(x.name)}" class="${x.name.trim()?'':'bad'}"><div class="cnt" id="cnc">${x.name.length}/${NAME_MAX}</div></div>
+     <div> <label for="cd">Description (facultatif)</label><textarea id="cd" rows="2" maxlength="${DESC_MAX}" >${esc(x.desc||'')}</textarea></div>
+     <div class="fields"><div><label for="cp">Points</label><select id="cp" class="w-d ${x.pts?'':'bad'}"><option value=""${x.pts?'':' selected'} disabled>—</option>${[...Array(PTS_MAX).keys()].map(k=>k+1).map(p=>`<option value="${p}"${+x.pts===p?' selected':''}>${plural(p,'point')}</option>`).join('')}</select></div>
+     <div><label for="cm">Position</label><select id="cm" class="w-s">${[...Array(N).keys()].map(k=>`<option value="${k}"${k===i?' selected':''}>${k+1}</option>`).join('')}</select></div></div>
      <div class="actions"><button type="button" class="ghost" id="pv" aria-label="Case précédente"${i?'':' disabled'}>←</button><button type="button" class="ghost" id="nx" aria-label="Case suivante"${i<N-1?'':' disabled'}>→</button></div>`;
     F('cn').oninput=e=>{x.name=e.target.value;F('cnc').textContent=x.name.length+'/'+NAME_MAX;e.target.classList.toggle('bad',!x.name.trim());drawGrid()};
     F('cd').oninput=e=>x.desc=e.target.value;
@@ -322,8 +336,7 @@ function renderEditor(existing){
     F('nx').onclick=()=>{draft.sel++;drawGrid();drawPanel()};
   }
   F('bal').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;draft.sel=+c.dataset.i;drawGrid();drawPanel();F('cn').focus()};
-  F('auto').onclick=()=>{const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
-  F('mix').onclick=()=>{const a=draft.cells;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}drawGrid();drawPanel()};
+  F('auto').onclick=()=>{if(draft.cells.some(c=>!c.pts))return toast('Donne des points à toutes les cases avant d\'équilibrer.');const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
   if(!edit){
     F('sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const keep=draft.cells;draft.size=+b.dataset.n;draft.cells=fitCells({size:draft.size,cells:keep.filter(c=>c.name.trim()).concat(keep.filter(c=>!c.name.trim()))});if(draft.sel!=null)draft.sel=Math.min(draft.sel,draft.size**2-1);sizeBtns();drawGrid();drawPanel()};
   }
@@ -337,8 +350,8 @@ function renderEditor(existing){
     if(!edit&&!String(draft.name).trim())return F('nm').focus(),toast('Indique ton pseudo.');
     const cfg={title:String(draft.title).trim(),size:n,start:draft.start,end:draft.end,cells,
       bonusLine:Math.max(0,Math.round(+draft.bonusLine)||0),bonusFull:Math.max(0,Math.round(+draft.bonusFull)||0),
-      winners:Math.max(0,Math.min(10,Math.round(+draft.winners)||0)),losers:Math.max(0,Math.min(10,Math.round(+draft.losers)||0)),
-      reward:String(draft.reward||'').trim(),gage:String(draft.gage||'').trim()};
+      winners:draft.wOn?Math.max(1,Math.min(10,Math.round(+draft.winners)||1)):0,losers:draft.lOn?Math.max(1,Math.min(10,Math.round(+draft.losers)||1)):0,
+      reward:draft.wOn?String(draft.reward||'').trim():'',gage:draft.lOn?String(draft.gage||'').trim():''};
     F('go').disabled=true;
     try{
       if(edit){await api.update(existing.id,adminKey(existing.id),cfg);toast('Bingo enregistré.');location.hash='b='+existing.id;return}
@@ -358,7 +371,7 @@ async function openBingo(id,editMode){
   let b;try{b=await api.getBingo(id)}catch(e){app.innerHTML=`<div class="wrap"><section><h2>Connexion impossible</h2><p>Le bingo n'a pas pu être chargé. Vérifie ta connexion et recharge la page.</p></section></div>`;return}
   if(route!==location.hash.slice(1))return;
   if(!b){forget(id);app.innerHTML=`<div class="wrap"><section><h2>Bingo introuvable</h2><p>Il a peut-être été supprimé, ou le lien est incomplet.</p><a href="#">Retour à l'accueil</a></section></div>`;return}
-  if(editMode){if(!adminKey(id)){location.hash='b='+id;return}return renderEditor(b)}
+  if(editMode){if(!adminKey(id)){location.hash='b='+id;return}try{players=await api.players(id)}catch(e){players=[]}return renderEditor(b)}
   cur=b;remember(b);
   const refresh=async()=>{try{const [nb,pl]=await Promise.all([api.getBingo(id),api.players(id)]);if(!cur||cur.id!==id)return;if(!nb){location.hash='';return}cur=nb;players=pl;renderBingo()}catch(e){}};
   try{players=await api.players(id)}catch(e){players=[]}
@@ -382,6 +395,8 @@ function renderBingo(){
   if(ph==='fini'&&ranked.length>1){const W=ranked.filter(p=>p.win),L=ranked.filter(p=>p.lose);
     result=`<div class="result">Bingo terminé.${W.length?` ${W.length>1?'Gagnants':'Gagnant'} : <b>${W.map(p=>esc(p.name)).join(', ')}</b>${b.reward?` (${esc(b.reward)})`:''}.`:''}${L.length?` ${L.length>1?'Perdants':'Perdant'} : <b>${L.map(p=>esc(p.name)).join(', ')}</b>${b.gage?` (gage : ${esc(b.gage)})`:''}.`:''}</div>`}
   const canJoin=!mp&&ph!=='fini';
+  const need=(+b.winners||0)+(+b.losers||0);
+  const over=admin&&ph==='en cours'&&need>players.length?`<div class="warn" style="margin-bottom:16px">${plural(+b.winners||0,'gagnant')} + ${plural(+b.losers||0,'perdant')} prévus pour ${plural(players.length,'joueur')}. <button type="button" class="link" id="fixwl" style="min-height:0;color:inherit">Modifier</button></div>`:'';
   const join=canJoin?`<div class="note" style="margin-bottom:16px"><form id="jf" class="actions" novalidate><div style="flex:1 1 200px"><label for="jn">Ton pseudo</label><input id="jn" maxlength="30" value="${esc(lastName())}"></div><button class="red" type="submit" style="align-self:end">Rejoindre</button></form></div>`:'';
   const stake=[b.reward?`Récompense : ${esc(b.reward)}`:'',b.gage?`Gage : ${esc(b.gage)}`:''].filter(Boolean);
   const jv=$('#jn')?.value,hadFocus=document.activeElement?.id==='jn';
@@ -389,7 +404,7 @@ function renderBingo(){
   <div class="meta"><span class="chip y">${esc(status(b))}</span><span class="chip">Du ${esc(fmtD(b.start))} au ${esc(fmtD(b.end))}</span><span class="chip">${plural(players.length,'joueur')}</span>${+b.winners?`<span class="chip">${plural(+b.winners,'gagnant')}</span>`:''}${+b.losers?`<span class="chip">${plural(+b.losers,'perdant')}</span>`:''}${s?`<span class="chip y">Ton score : ${s.total} pts</span>`:''}</div>
   ${stake.length?`<p style="margin-top:12px">${stake.join(' · ')}</p>`:''}
   <div class="meta"><button type="button" class="white" id="inv">Inviter</button>${mp?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
-  <div class="wrap"><section class="cols"><div>${result}${join}<h2>${mp?'Ta grille':'La grille'}</h2>${ph==='avant'?`<p class="small" style="margin-top:-8px">Début le ${esc(fmtD(b.start))}</p>`:''}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
+  <div class="wrap"><section class="cols"><div>${result}${over}${join}<h2>${mp?'Ta grille':'La grille'}</h2>${ph==='avant'?`<p class="small" style="margin-top:-8px">Début le ${esc(fmtD(b.start))}</p>`:''}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
   <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
   <div class="wrap"><section class="actions">${admin?'<button type="button" class="link" id="del">Supprimer ce bingo</button>':''}</section></div>`;
   if(jv!=null&&$('#jn')){$('#jn').value=jv;if(hadFocus)$('#jn').focus()}
@@ -397,6 +412,7 @@ function renderBingo(){
   $('#inv').onclick=()=>shareSheet(false);
   if($('#perso'))$('#perso').onclick=persoSheet;
   if($('#mod'))$('#mod').onclick=()=>location.hash='b='+b.id+'&modifier';
+  if($('#fixwl'))$('#fixwl').onclick=()=>location.hash='b='+b.id+'&modifier';
   $('#bd').onclick=async e=>{const k=e.target.dataset.kick;if(!k)return;if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='Confirmer';return}
     try{await api.kick(b.id,adminKey(b.id),k);players=players.filter(p=>p.id!==k);renderBingo()}catch(err){toast('Impossible de retirer ce joueur.')}};
   const jf=$('#jf');if(jf)jf.onsubmit=async e=>{e.preventDefault();const name=$('#jn').value.trim();if(!name)return toast('Indique ton pseudo.');

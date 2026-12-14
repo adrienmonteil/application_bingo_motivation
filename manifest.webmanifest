@@ -1,6 +1,6 @@
 {
-  "name": "Bingo entre amis",
-  "short_name": "Bingo",
+  "name": "SquadGrid",
+  "short_name": "SquadGrid",
   "description": "Créez un bingo de défis entre amis, partagez le lien, suivez le classement en direct.",
   "lang": "fr",
   "id": "./",

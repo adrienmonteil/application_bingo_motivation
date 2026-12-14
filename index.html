@@ -6,7 +6,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#17110d);--ink:light-dark(#1d1410,#fbefe6);--card:light-dark(#fff,#241a15);--line:light-dark(#ead8c6,#3d2e25);--mut:light-dark(#6d5a4d,#bba595);--red:#e8401f;--redk:light-dark(#c9310f,#ff7a5c);--yel:#ffcf33;--soft:light-dark(#ffe9d6,#33231b);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#17110d);--ink:light-dark(#1d1410,#fbefe6);--card:light-dark(#fff,#241a15);--line:light-dark(#ead8c6,#3d2e25);--mut:light-dark(#6d5a4d,#bba595);--red:#e8401f;--redk:light-dark(#c9310f,#ff7a5c);--on:#fff;--hl:#ffcf33;--onhl:#1d1410;--chip:rgba(255,255,255,.18);--yel:#ffcf33;--soft:light-dark(#ffe9d6,#33231b);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-c=bleu]{--red:#2457d6;--redk:light-dark(#1f4fc4,#86a8ff)}
+:root[data-c=vert]{--red:#1d8a4e;--redk:light-dark(#17743f,#5fd39a)}
+:root[data-c=jaune]{--red:#f5bd02;--redk:light-dark(#8a6400,#ffd43b);--on:#1d1410;--hl:#1d1410;--onhl:#fff8ee;--chip:rgba(0,0,0,.1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -14,31 +17,38 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,syste
 a{color:inherit}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:800;background:var(--ink);color:var(--bg)}
-button.red{background:var(--red);color:#fff}
-button.white{background:#fff;color:var(--red)}
+button.red{background:var(--red);color:var(--on)}
+button.white{background:var(--on);color:var(--red)}
 button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
 button.link{background:none;color:var(--redk);padding:0 6px;text-decoration:underline;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px}
 textarea{resize:vertical}
 input.bad,textarea.bad{border-color:var(--red)}
 label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
-.top{background:var(--red);color:#fff}
+.top{background:var(--red);color:var(--on)}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap}
 .brand{font-weight:900;font-size:20px;text-decoration:none;display:flex;align-items:center;gap:10px}
 .brand i{display:inline-grid;grid-template-columns:repeat(3,7px);gap:2px}
-.brand i b{width:7px;height:7px;background:#fff;border-radius:2px}.brand i b:nth-child(odd){background:var(--yel)}
+.brand i b{width:7px;height:7px;background:var(--on);border-radius:2px}.brand i b:nth-child(odd){background:var(--hl)}
 .top .sp{flex:1}
 .demo{background:var(--yel);color:#1d1410;font-size:14px;font-weight:600;text-align:center;padding:6px 12px}
-.hero{background:var(--red);color:#fff;padding:22px 0 34px}
+.hero{background:var(--red);color:var(--on);padding:22px 0 34px}
 .hero h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:900;letter-spacing:-.02em}
 .hero p{margin:0;max-width:62ch;opacity:.95}
-.hero .k{font-size:14px;opacity:.85;font-weight:600}
+.bar{background:var(--red);color:var(--on);padding:12px 0}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.bar .bt{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.bar h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:900;letter-spacing:-.01em}
+.bar p{margin:4px 0 0;font-size:14px;opacity:.9}
+.bar .actions{gap:8px}.bar button{min-height:40px;padding:0 14px;font-size:15px}
+.sw{display:flex;gap:10px}.sw button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line)}
+.sw button.on{box-shadow:0 0 0 3px var(--ink)}
 .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{background:rgba(255,255,255,.17);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
-.chip.y{background:var(--yel);color:#1d1410}
+.chip{background:var(--chip);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.chip.y{background:var(--hl);color:var(--onhl)}
 section{padding:26px 0}
 h2{font-size:24px;line-height:1.15;margin:0 0 14px;font-weight:900}
 h3{margin:0}
@@ -46,20 +56,20 @@ h3{margin:0}
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
 .ecols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
-.grid{display:grid;gap:5px;background:var(--ink);padding:5px;border-radius:16px;max-width:640px}
+.grid{display:grid;gap:5px;background:var(--ink);padding:5px;border-radius:16px;max-width:576px}
 .cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:6px 4px 17px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
 @media(max-width:700px){.cell{aspect-ratio:auto;min-height:68px;font-size:12px!important;padding:6px 3px 17px}}
 .g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px}
 .cell .pv{position:absolute;bottom:4px;right:6px;font-size:12px;font-weight:800;line-height:1;color:var(--redk)}
-.cell.on{background:var(--red);color:#fff}
-.cell.on .pv{color:#fff}
-.cell.on::after{content:"";position:absolute;inset:12%;border:3px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
-.cell.ln{box-shadow:inset 0 0 0 4px var(--yel)}
+.cell.on{background:var(--red);color:var(--on)}
+.cell.on .pv{color:var(--on)}
+.cell.on::after{content:"";position:absolute;inset:12%;border:3px solid color-mix(in srgb,var(--on) 55%,transparent);border-radius:50%;pointer-events:none}
+.cell.ln{box-shadow:inset 0 0 0 4px var(--hl)}
 .cell.empty{background:var(--soft);color:var(--redk);font-style:italic}
-.cell.sel{box-shadow:inset 0 0 0 4px var(--yel)}
+.cell.sel{box-shadow:inset 0 0 0 4px var(--hl)}
 .cell:hover:not(:disabled){filter:brightness(.96)}
 /* éditeur avec totaux */
-.bal{display:grid;gap:5px;max-width:700px}
+.bal{display:grid;gap:5px;max-width:630px}
 .bal .tot{align-self:center;justify-self:center;min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border-radius:8px;background:var(--soft);padding:2px}
 
 .bal .cell{border:2px solid var(--line)}
@@ -145,6 +155,8 @@ const phase=b=>dayDiff(b.start)>0?'avant':dayDiff(b.end)<0?'fini':'en cours';
 const status=b=>{const p=phase(b);if(p==='avant'){const d=dayDiff(b.start);return d===1?'Commence demain':'Commence dans '+d+' j'}if(p==='fini')return 'Terminé';const d=dayDiff(b.end);return d===0?'Dernier jour':'J-'+d};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
 const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
+const COL={rouge:'#e8401f',bleu:'#2457d6',vert:'#1d8a4e',jaune:'#f5bd02'};
+const setColor=c=>{document.documentElement.dataset.c=COL[c]&&c!=='rouge'?c:''};
 const has=v=>v!==null&&v!==undefined&&v!=='';
 const ptl=v=>`<span class="pv">${+v} pt${+v>1?'s':''}</span>`;
 const base=()=>location.href.split('#')[0];
@@ -231,7 +243,7 @@ function rankPlayers(b,players){
 
 // ---------- Mémoire locale ----------
 const mine=()=>ls.get('bingo-mine')||{};
-const remember=(b)=>{const m=mine();m[b.id]={title:b.title,end:b.end,start:b.start,seen:Date.now()};ls.set('bingo-mine',m)};
+const remember=(b)=>{const m=mine();m[b.id]={title:b.title,end:b.end,start:b.start,color:b.color,seen:Date.now()};ls.set('bingo-mine',m)};
 const forget=id=>{const m=mine();delete m[id];ls.set('bingo-mine',m)};
 const adminKey=id=>ls.get('bingo-admin-'+id);
 const myPlayer=id=>ls.get('bingo-player-'+id);
@@ -248,7 +260,7 @@ function onRoute(){
     if(P.get('p')){const [pid,secret]=P.get('p').split('.');if(pid&&secret)ls.set('bingo-player-'+id,{pid,secret})}
     history.replaceState(null,'','#b='+id);}
   const h=location.hash.slice(1);if(h===route)return;route=h;
-  if(unwatch){unwatch();unwatch=null}cur=null;players=[];closeSheet();window.scrollTo(0,0);
+  if(unwatch){unwatch();unwatch=null}setColor('');cur=null;players=[];closeSheet();window.scrollTo(0,0);
   const Q=params();
   if(h==='nouveau')return renderEditor(null);
   if(Q.get('b')&&Q.has('modifier'))return openBingo(Q.get('b'),true);
@@ -258,7 +270,7 @@ function onRoute(){
 
 function renderHome(){
   const m=Object.entries(mine()).sort((a,b)=>(b[1].seen||0)-(a[1].seen||0));
-  const cards=m.map(([id,b])=>`<a class="card" href="#b=${esc(id)}"><h3>${esc(b.title)}</h3><div class="small">Du ${esc(fmtD(b.start||b.end))} au ${esc(fmtD(b.end))} · <b style="color:var(--redk)">${esc(status(b))}</b></div></a>`).join('');
+  const cards=m.map(([id,b])=>`<a class="card" href="#b=${esc(id)}" style="border-left:8px solid ${COL[b.color]||COL.rouge}"><h3>${esc(b.title)}</h3> <div class="small">Fin le ${esc(fmtD(b.end))} · <b style="color:var(--redk)">${esc(status(b))}</b></div></a>`).join('');
   app.innerHTML=`<div class="hero"><div class="wrap"><h1>Bingo entre amis</h1><p>Des défis communs pour se motiver à plusieurs.</p><div class="meta"><button class="white" id="hc" type="button">Créer un bingo</button></div></div></div>
   ${cards?`<div class="wrap"><section><h2>Mes bingos</h2><div class="cards">${cards}</div></section></div>`:''}`;
   $('#hc').onclick=()=>location.hash='nouveau';
@@ -267,7 +279,7 @@ function renderHome(){
 // ---------- Éditeur ----------
 function blankDraft(){
   const s=new Date(),e=new Date();e.setDate(e.getDate()+30);
-  return{title:'',size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,wOn:true,lOn:true,winners:1,losers:1,reward:'',gage:'',cells:[],name:lastName(),sel:null};
+  return{title:'',color:'rouge',size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,wOn:true,lOn:true,winners:1,losers:1,reward:'',gage:'',cells:[],name:lastName(),sel:null};
 }
 function fitCells(d){const N=d.size*d.size;const c=d.cells.slice(0,N);while(c.length<N)c.push({name:'',desc:'',pts:null});return c}
 
@@ -278,6 +290,7 @@ function renderEditor(existing){
   <div class="wrap"><section><form class="form" id="f" novalidate>
   <fieldset><legend>Le bingo</legend>
    <div class="fields"><div class="w-l"><label for="ti">Nom du bingo</label><input id="ti" maxlength="60" required></div>${edit?'':`<div class="w-m"><label for="nm">Ton pseudo</label><input id="nm" maxlength="30" required></div>`}</div>
+   <div><label>Couleur</label><div class="sw" id="sw">${Object.entries(COL).map(([k,v])=>`<button type="button" data-c="${k}" style="background:${v}" aria-label="${k}"></button>`).join('')}</div></div>
    <div class="fields"><div class="w-d"><label for="sd">Début</label><input id="sd" type="date" required></div><div class="w-d"><label for="ed">Fin</label><input id="ed" type="date" required></div></div>
   </fieldset>
   <fieldset><legend>La grille</legend>
@@ -304,7 +317,10 @@ function renderEditor(existing){
   const wl=()=>{F('wc').checked=draft.wOn;F('lc').checked=draft.lOn;F('wbox').hidden=!draft.wOn;F('lbox').hidden=!draft.lOn;
     const tot=(draft.wOn?+draft.winners||0:0)+(draft.lOn?+draft.losers||0:0),np=edit?players.length:0,w=F('wlw');
     w.hidden=!(edit&&np>0&&tot>np);if(!w.hidden)w.textContent=`${plural(draft.wOn?+draft.winners||0:0,'gagnant')} + ${plural(draft.lOn?+draft.losers||0:0,'perdant')} pour ${plural(np,'joueur')} : il y en aura moins à la fin.`};
-  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit)sizeBtns();draft.cells=fitCells(draft);wl();drawGrid();drawPanel()};
+  const swatch=()=>{F('sw').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===draft.color));setColor(draft.color)};
+  F('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft.color=b.dataset.c;swatch()};
+  if(!COL[draft.color])draft.color='rouge';
+  const fill=()=>{swatch();for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit)sizeBtns();draft.cells=fitCells(draft);wl();drawGrid();drawPanel()};
   const sizeBtns=()=>F('sz').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===draft.size));
   for(const[k,id] of map)F(id).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='winners'||k==='losers')wl()});
   F('wc').onchange=e=>{draft.wOn=e.target.checked;wl();if(draft.wOn)F('wn').focus()};
@@ -351,7 +367,7 @@ function renderEditor(existing){
     if(draft.end<draft.start)return F('ed').focus(),toast('La date de fin doit être après le début.');
     const empty=cells.findIndex(c=>!c.name||c.pts===null);if(empty>=0){draft.sel=empty;drawGrid();drawPanel();const miss=!cells[empty].name;F(miss?'cn':'cp').focus();return toast(`Case ${empty+1} : ${miss?'nom':'points'} manquant${miss?'':'s'}.`)}
     if(!edit&&!String(draft.name).trim())return F('nm').focus(),toast('Indique ton pseudo.');
-    const cfg={title:String(draft.title).trim(),size:n,start:draft.start,end:draft.end,cells,
+    const cfg={title:String(draft.title).trim(),color:COL[draft.color]?draft.color:'rouge',size:n,start:draft.start,end:draft.end,cells,
       bonusLine:Math.max(0,Math.round(+draft.bonusLine)||0),bonusFull:Math.max(0,Math.round(+draft.bonusFull)||0),
       winners:draft.wOn?Math.max(1,Math.min(10,Math.round(+draft.winners)||1)):0,losers:draft.lOn?Math.max(1,Math.min(10,Math.round(+draft.losers)||1)):0,
       reward:draft.wOn?String(draft.reward||'').trim():'',gage:draft.lOn?String(draft.gage||'').trim():''};
@@ -403,11 +419,11 @@ function renderBingo(){
   const join=canJoin?`<div class="note" style="margin-bottom:16px"><form id="jf" class="actions" novalidate><div style="flex:1 1 200px"><label for="jn">Ton pseudo</label><input id="jn" maxlength="30" value="${esc(lastName())}"></div><button class="red" type="submit" style="align-self:end">Rejoindre</button></form></div>`:'';
   const stake=[b.reward?`Récompense : ${esc(b.reward)}`:'',b.gage?`Gage : ${esc(b.gage)}`:''].filter(Boolean);
   const jv=$('#jn')?.value,hadFocus=document.activeElement?.id==='jn';
-  app.innerHTML=`<div class="hero"><div class="wrap"><span class="k">${n}×${n}</span><h1>${esc(b.title)}</h1>
-  <div class="meta"><span class="chip y">${esc(status(b))}</span><span class="chip">Du ${esc(fmtD(b.start))} au ${esc(fmtD(b.end))}</span><span class="chip">${plural(players.length,'joueur')}</span>${+b.winners?`<span class="chip">${plural(+b.winners,'gagnant')}</span>`:''}${+b.losers?`<span class="chip">${plural(+b.losers,'perdant')}</span>`:''}${s?`<span class="chip y">Ton score : ${plural(s.total,'pt')}</span>`:''}</div>
-  ${stake.length?`<p style="margin-top:12px">${stake.join(' · ')}</p>`:''}
-  <div class="meta"><button type="button" class="white" id="inv">Inviter</button>${mp?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
-  <div class="wrap"><section class="cols"><div>${result}${over}${join}<h2>${mp?'Ta grille':'La grille'}</h2>${ph==='avant'?`<p class="small" style="margin-top:-8px">Début le ${esc(fmtD(b.start))}</p>`:''}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
+  setColor(b.color);
+  app.innerHTML=`<div class="bar"><div class="wrap"><div><div class="bt"><h1>${esc(b.title)}</h1><span class="chip y">${esc(status(b))}</span></div>
+  <p>Fin le ${esc(fmtD(b.end))}${stake.length?' · '+stake.join(' · '):''}</p></div>
+  <div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
+  <div class="wrap"><section class="cols" style="padding-top:18px"><div>${result}${over}${join}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
   <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
   <div class="wrap"><section class="actions">${admin?'<button type="button" class="link" id="del">Supprimer ce bingo</button>':''}</section></div>`;
   if(jv!=null&&$('#jn')){$('#jn').value=jv;if(hadFocus)$('#jn').focus()}

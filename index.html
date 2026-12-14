@@ -9,6 +9,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff8ee,#17110d);--ink:light-dark(#1d1410,#fbefe6);--card:light-dark(#fff,#241a15);--line:light-dark(#ead8c6,#3d2e25);--mut:light-dark(#6d5a4d,#bba595);--red:#e8401f;--redk:light-dark(#c9310f,#ff7a5c);--yel:#ffcf33;--soft:light-dark(#ffe9d6,#33231b);--ok:light-dark(#1f7a4d,#5fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -43,9 +44,11 @@ h2{font-size:24px;line-height:1.15;margin:0 0 14px;font-weight:900}
 h3{margin:0}
 .small{font-size:14px;color:var(--mut)}
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.ecols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 .grid{display:grid;gap:5px;background:var(--ink);padding:5px;border-radius:16px;max-width:640px}
-.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:12px 4px 4px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;hyphens:auto;overflow:hidden;overflow-wrap:break-word}
+.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:12px 4px 4px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
+@media(max-width:700px){.cell{aspect-ratio:auto;min-height:68px;font-size:12px!important;padding:13px 3px 5px}}
 .g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px;padding-top:10px}
 .cell .pts{position:absolute;top:4px;right:5px;display:flex;gap:2px}
 .cell .pts b{width:5px;height:5px;border-radius:50%;background:var(--red)}
@@ -59,13 +62,10 @@ h3{margin:0}
 /* éditeur avec totaux */
 .bal{display:grid;gap:5px;max-width:700px}
 .bal .tot{align-self:center;justify-self:center;min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border-radius:8px;background:var(--soft);padding:2px}
-.bal .tot.hi{background:var(--red);color:#fff}.bal .tot.lo{background:var(--ink);color:var(--bg)}
+
 .bal .cell{border:2px solid var(--line)}
-.bal .corner{font-size:11px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.bal .corner{display:grid;gap:3px;align-content:center;justify-items:center}.bal .corner .tot{height:24px;font-size:12px;min-width:38px;white-space:nowrap}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.stats div{background:var(--soft);border-radius:12px;padding:10px}
-.stats strong{display:block;font-size:24px;font-weight:900;line-height:1.1}
 .board{display:grid;gap:10px}
 .row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
 .row.me{border-color:var(--red)}
@@ -281,10 +281,10 @@ function renderEditor(existing){
   </fieldset>
   <fieldset><legend>La grille</legend>
    ${edit?'':`<div><label>Taille</label><div class="seg" id="sz">${[3,4,5,6].map(n=>`<button type="button" data-n="${n}">${n}×${n}</button>`).join('')}</div></div>`}
-   <div class="cols" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+   <div class="cols ecols">
     <div><div id="bal"></div>
-     <div class="actions" style="margin-top:12px"><button type="button" class="red" id="auto">Équilibrer automatiquement</button></div></div>
-    <div><div class="panel" id="pn"></div><div class="stats" id="st" style="margin-top:12px"></div></div>
+     <div class="actions" style="margin-top:12px"><span id="st" class="small" style="flex:1 1 220px"></span><button type="button" class="red" id="auto">Équilibrer</button></div></div>
+    <div><div class="panel" id="pn"></div></div>
    </div>
   </fieldset>
   <fieldset><legend>Bonus</legend><div class="fields"><div><label for="bl">Ligne, colonne ou diagonale complète</label><input id="bl" class="w-s" type="number" min="0" max="50" inputmode="numeric"></div><div><label for="bf">Grille complète</label><input id="bf" class="w-s" type="number" min="0" max="200" inputmode="numeric"></div></div></fieldset>
@@ -311,14 +311,16 @@ function renderEditor(existing){
   function drawGrid(){
     const n=draft.size,pts=draft.cells.map(c=>+c.pts||0),total=pts.reduce((a,b)=>a+b,0),avg=total/n;
     const L=Object.fromEntries(lines(n).map(l=>[l.k,l.c.reduce((a,i)=>a+pts[i],0)]));
-    const tot=v=>{const d=v-avg;return `<div class="tot${d>0.5?' hi':d<-0.5?' lo':''}" title="Moyenne ${avg.toFixed(1)}">${v}</div>`};
+    const any=total>0;
+    const tot=v=>any?`<div class="tot">${v}</div>`:'<div></div>';
     let h='';
     for(let r=0;r<n;r++){for(let c=0;c<n;c++){const i=r*n+c,x=draft.cells[i];h+=`<button type="button" class="cell${x.name.trim()&&x.pts?'':' empty'}${draft.sel===i?' sel':''}" data-i="${i}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+x.pts||0))}</span>${esc(x.name.trim())}</button>`}h+=tot(L['r'+r])}
     for(let c=0;c<n;c++)h+=tot(L['c'+c]);
-    h+=`<div class="corner">↘ ${L.d0}<br>↙ ${L.d1}</div>`;
-    F('bal').innerHTML=`<div class="bal g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr)) 40px;grid-auto-rows:auto"><div class="grid g${n}" style="grid-column:1/-1;display:contents">${h}</div></div>`;
-    const vals=Object.values(L),mx=Math.max(...vals),mn=Math.min(...vals),filled=draft.cells.filter(c=>c.name.trim()&&c.pts).length;
-    F('st').innerHTML=`<div><strong>${total}</strong><span class="small">Total</span></div><div><strong>${avg.toFixed(1)}</strong><span class="small">Moyenne / ligne</span></div><div><strong>${mx-mn}</strong><span class="small">Écart max</span></div><div><strong>${filled}/${n*n}</strong><span class="small">Remplies</span></div>`;
+    h+=any?`<div class="corner" title="Diagonales"><span class="tot">↘ ${L.d0}</span><span class="tot">↙ ${L.d1}</span></div>`:'<div></div>';
+    F('bal').innerHTML=`<div class="bal g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr)) 44px;grid-auto-rows:auto"><div class="grid g${n}" style="grid-column:1/-1;display:contents">${h}</div></div>`;
+    const vals=Object.values(L),mx=Math.max(...vals),mn=Math.min(...vals),allPts=draft.cells.every(c=>c.pts);
+    F('st').textContent=!any?'':!allPts?'Points à compléter.':mx===mn?`Toutes les lignes valent ${mx} pts.`:`Les lignes valent de ${mn} à ${mx} pts.`;
+    F('auto').hidden=!allPts||mx===mn;
   }
   function drawPanel(){
     const i=draft.sel;if(i==null){F('pn').hidden=true;F('pn').innerHTML='';return}F('pn').hidden=false;const x=draft.cells[i],N=draft.cells.length;
@@ -335,8 +337,8 @@ function renderEditor(existing){
     F('pv').onclick=()=>{draft.sel--;drawGrid();drawPanel()};
     F('nx').onclick=()=>{draft.sel++;drawGrid();drawPanel()};
   }
-  F('bal').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;draft.sel=+c.dataset.i;drawGrid();drawPanel();F('cn').focus()};
-  F('auto').onclick=()=>{if(draft.cells.some(c=>!c.pts))return toast('Donne des points à toutes les cases avant d\'équilibrer.');const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
+  F('bal').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;draft.sel=+c.dataset.i;drawGrid();drawPanel();F('cn').focus({preventScroll:true});if(innerWidth<=900)F('pn').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+  F('auto').onclick=()=>{const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
   if(!edit){
     F('sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const keep=draft.cells;draft.size=+b.dataset.n;draft.cells=fitCells({size:draft.size,cells:keep.filter(c=>c.name.trim()).concat(keep.filter(c=>!c.name.trim()))});if(draft.sel!=null)draft.sel=Math.min(draft.sel,draft.size**2-1);sizeBtns();drawGrid();drawPanel()};
   }
@@ -388,7 +390,7 @@ function renderBingo(){
   const s=mp?score(b,mp.ticks):null;
   const ranked=rankPlayers(b,players);
   const cells=b.cells.map((c,i)=>{const on=!!mp?.ticks?.[i];return `<button type="button" class="cell${on?' on':''}${s?.lnCells.has(i)?' ln':''}" data-i="${i}" aria-label="${esc(c.name)}, ${plural(c.pts,'point')}${on?', validée':''}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+c.pts||1))}</span>${esc(c.name)}</button>`}).join('');
-  const board=ranked.map(p=>`<div class="row${p.id===m?.pid?' me':''}${ph==='fini'&&p.win?' win':''}${ph==='fini'&&p.lose?' lose':''}"><div class="rk">${p.rank}</div><div><div class="nm">${esc(p.name||'Joueur')}${p.id===m?.pid?' (toi)':''}${p.win?`<span class="tag">${ph==='fini'?'Gagnant':'Dans les gagnants'}</span>`:''}${p.lose?`<span class="tag l">${ph==='fini'?'Perdant':'Zone gage'}</span>`:''}</div><div class="small">${p.s.count}/${n*n} cases · ${plural(p.s.pts,'pt')}${p.s.lines?` · ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' · grille complète':''}</div><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(i=>`<b class="${p.ticks?.[i]?'on':''}"></b>`).join('')}</div></div><div class="sc">${p.s.total}<small> pts</small>${admin&&p.id!==m?.pid?`<br><button type="button" class="link" data-kick="${esc(p.id)}" style="min-height:32px;font-size:13px">Retirer</button>`:''}</div></div>`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
+  const board=ranked.map(p=>`<div class="row${p.id===m?.pid?' me':''}${ph==='fini'&&p.win?' win':''}${ph==='fini'&&p.lose?' lose':''}"><div class="rk">${p.rank}</div><div><div class="nm">${esc(p.name||'Joueur')}${p.id===m?.pid?' (toi)':''}${p.win?`<span class="tag">${ph==='fini'?'Gagnant':'Dans les gagnants'}</span>`:''}${p.lose?`<span class="tag l">${ph==='fini'?'Perdant':'Zone gage'}</span>`:''}</div><div class="small">${p.s.count}/${n*n} cases · ${plural(p.s.pts,'pt')}${p.s.lines?` · ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' · grille complète':''}</div><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(i=>`<b class="${p.ticks?.[i]?'on':''}"></b>`).join('')}</div></div><div class="sc">${p.s.total}<small> pt${p.s.total>1?'s':''}</small>${admin&&p.id!==m?.pid?`<br><button type="button" class="link" data-kick="${esc(p.id)}" style="min-height:32px;font-size:13px">Retirer</button>`:''}</div></div>`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
   const feed=players.flatMap(p=>Object.entries(p.ticks||{}).map(([i,t])=>({p,i,t}))).sort((a,c)=>(c.t.at||0)-(a.t.at||0)).slice(0,15)
     .map(({p,i,t})=>`<li><b>${esc(p.name)}</b> a validé « ${esc(b.cells[i]?.name)} » <span class="small">· ${esc(fmtT(t.at||0))}</span>${t.note?`<q>${esc(t.note)}</q>`:''}</li>`).join('');
   let result='';
@@ -401,7 +403,7 @@ function renderBingo(){
   const stake=[b.reward?`Récompense : ${esc(b.reward)}`:'',b.gage?`Gage : ${esc(b.gage)}`:''].filter(Boolean);
   const jv=$('#jn')?.value,hadFocus=document.activeElement?.id==='jn';
   app.innerHTML=`<div class="hero"><div class="wrap"><span class="k">${n}×${n}</span><h1>${esc(b.title)}</h1>
-  <div class="meta"><span class="chip y">${esc(status(b))}</span><span class="chip">Du ${esc(fmtD(b.start))} au ${esc(fmtD(b.end))}</span><span class="chip">${plural(players.length,'joueur')}</span>${+b.winners?`<span class="chip">${plural(+b.winners,'gagnant')}</span>`:''}${+b.losers?`<span class="chip">${plural(+b.losers,'perdant')}</span>`:''}${s?`<span class="chip y">Ton score : ${s.total} pts</span>`:''}</div>
+  <div class="meta"><span class="chip y">${esc(status(b))}</span><span class="chip">Du ${esc(fmtD(b.start))} au ${esc(fmtD(b.end))}</span><span class="chip">${plural(players.length,'joueur')}</span>${+b.winners?`<span class="chip">${plural(+b.winners,'gagnant')}</span>`:''}${+b.losers?`<span class="chip">${plural(+b.losers,'perdant')}</span>`:''}${s?`<span class="chip y">Ton score : ${plural(s.total,'pt')}</span>`:''}</div>
   ${stake.length?`<p style="margin-top:12px">${stake.join(' · ')}</p>`:''}
   <div class="meta"><button type="button" class="white" id="inv">Inviter</button>${mp?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
   <div class="wrap"><section class="cols"><div>${result}${over}${join}<h2>${mp?'Ta grille':'La grille'}</h2>${ph==='avant'?`<p class="small" style="margin-top:-8px">Début le ${esc(fmtD(b.start))}</p>`:''}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>

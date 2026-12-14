@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo entre amis</title>
+<meta name="claude:search" content="Application pour créer des bingos entre amis et se motiver mutuellement : une grille commune de défis de 3×3 à 6×6, des points par case, des bonus de ligne et de grille complète, des dates de début et de fin, des gagnants et des perdants avec récompense ou gage. Chacun coche ses cases avec un commentaire et le classement se met à jour en direct. Ressemble à un carton de bingo coloré avec des tampons rouges.">
+<meta name="description" content="Créez un bingo de défis entre amis, partagez le lien, suivez le classement en direct.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#17110d);--ink:light-dark(#1d1410,#fbefe6);--card:light-dark(#fff,#241a15);--line:light-dark(#ead8c6,#3d2e25);--mut:light-dark(#6d5a4d,#bba595);--red:#e8401f;--redk:light-dark(#c9310f,#ff7a5c);--yel:#ffcf33;--soft:light-dark(#ffe9d6,#33231b);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:800;background:var(--ink);color:var(--bg)}
+button.red{background:var(--red);color:#fff}
+button.white{background:#fff;color:var(--red)}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button.link{background:none;color:var(--redk);padding:0 6px;text-decoration:underline;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px}
+textarea{resize:vertical}
+input.bad,textarea.bad{border-color:var(--red)}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.top{background:var(--red);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:20px;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-grid;grid-template-columns:repeat(3,7px);gap:2px}
+.brand i b{width:7px;height:7px;background:#fff;border-radius:2px}.brand i b:nth-child(odd){background:var(--yel)}
+.top .sp{flex:1}
+.demo{background:var(--yel);color:#1d1410;font-size:14px;font-weight:600;text-align:center;padding:6px 12px}
+.hero{background:var(--red);color:#fff;padding:22px 0 34px}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:900;letter-spacing:-.02em}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.hero .k{font-size:14px;opacity:.85;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:rgba(255,255,255,.17);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.chip.y{background:var(--yel);color:#1d1410}
+section{padding:26px 0}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px;font-weight:900}
+h3{margin:0}
+.small{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;gap:5px;background:var(--ink);padding:5px;border-radius:16px;max-width:640px}
+.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border-radius:9px;padding:12px 4px 4px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;hyphens:auto;overflow:hidden;overflow-wrap:break-word}
+.g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px;padding-top:10px}
+.cell .pts{position:absolute;top:4px;right:5px;display:flex;gap:2px}
+.cell .pts b{width:5px;height:5px;border-radius:50%;background:var(--red)}
+.cell.on{background:var(--red);color:#fff}
+.cell.on .pts b{background:#fff}
+.cell.on::after{content:"";position:absolute;inset:12%;border:3px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
+.cell.ln{box-shadow:inset 0 0 0 4px var(--yel)}
+.cell.empty{background:var(--soft);color:var(--redk);font-style:italic}
+.cell.sel{box-shadow:inset 0 0 0 4px var(--yel)}
+.cell:hover:not(:disabled){filter:brightness(.96)}
+/* éditeur avec totaux */
+.bal{display:grid;gap:5px;max-width:700px}
+.bal .tot{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border-radius:8px;background:var(--soft);padding:2px}
+.bal .tot.hi{background:var(--red);color:#fff}.bal .tot.lo{background:var(--ink);color:var(--bg)}
+.bal .cell{border:2px solid var(--line)}
+.bal .corner{font-size:11px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:12px;padding:10px}
+.stats strong{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.board{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
+.row.me{border-color:var(--red)}
+.row.win{background:light-dark(#fff3c4,#3a2f10)}
+.row.lose{background:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;background:var(--yel);color:#1d1410}
+.tag.l{background:var(--ink);color:var(--bg)}
+.rk{font-weight:900;font-size:22px;color:var(--redk);text-align:center}
+.nm{font-weight:800}
+.sc{font-weight:900;font-size:28px;line-height:1;text-align:right}
+.sc small{font-size:13px;font-weight:600;color:var(--mut)}
+.mini{display:grid;gap:2px;width:48px;margin-top:6px}
+.mini b{aspect-ratio:1;background:var(--line);border-radius:2px}.mini b.on{background:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{display:block;text-decoration:none;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.card:hover{border-color:var(--red)}
+.card h3{margin:0 0 4px;font-size:19px;line-height:1.2}
+.rules{background:var(--ink);color:var(--bg)}
+.rules .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.rules strong{display:block;font-size:28px;font-weight:900;color:var(--yel);line-height:1.1}
+.form{display:grid;gap:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+fieldset{border:2px solid var(--line);border-radius:16px;padding:16px;margin:0;display:grid;gap:14px}
+legend{font-weight:900;font-size:18px;padding:0 6px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{background:var(--card);border-left:4px solid var(--red);border-radius:8px;padding:8px 12px;font-size:15px}
+.feed q{display:block;color:var(--mut);font-style:italic}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.result{background:var(--yel);color:#1d1410;border-radius:14px;padding:14px 16px;font-weight:600;margin-bottom:16px}
+.result b{font-weight:900}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cnt{font-size:12px;color:var(--mut);text-align:right}
+#ov{position:fixed;inset:0;background:rgba(20,10,5,.55);display:grid;place-items:end center;z-index:9;padding:12px}
+#ov[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;width:min(540px,100%);display:grid;gap:12px;max-height:90vh;overflow:auto}
+@media(min-width:700px){#ov{place-items:center}}
+.sheet h3{font-size:24px;line-height:1.15}
+.sheet input[readonly]{font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:10;max-width:90vw}
+#toast[hidden]{display:none}
+.load{padding:40px 0;color:var(--mut)}
+footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.cell{transition:background .15s}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head><body>
+<header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Bingo entre amis</a><span class="sp"></span><button id="newb" type="button" class="white">Créer un bingo</button></div></header>
+<div id="demo" class="demo" hidden>Mode démo : les bingos restent sur cet appareil et ne se partagent pas encore.</div>
+<main id="app"><div class="wrap"><p class="load">Chargement…</p></div></main>
+<footer><div class="wrap">Bingo entre amis · sans compte, sans pub, gratuit.</div></footer>
+<div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div id="toast" hidden></div>
+<script>
+{
+// ---------- Configuration (à remplir avec ton projet Supabase) ----------
+const SUPABASE_URL='https://erfxhigzzbwejjihsopj.supabase.co';
+const SUPABASE_KEY='sb_publishable_OjV60HrRPozdhaTwCieGtA_uevOEtKi';
+// ------------------------------------------------------------------------
+
+const NAME_MAX=40,DESC_MAX=200,PTS_MAX=5;
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=(n=12)=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(const x of crypto.getRandomValues(new Uint8Array(n)))s+=a[x%a.length];return s};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const dayDiff=s=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((parseD(s)-t)/864e5)};
+const fmtD=s=>parseD(s).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const fmtT=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const phase=b=>dayDiff(b.start)>0?'avant':dayDiff(b.end)<0?'fini':'en cours';
+const status=b=>{const p=phase(b);if(p==='avant'){const d=dayDiff(b.start);return d===1?'Commence demain':'Commence dans '+d+' j'}if(p==='fini')return 'Terminé';const d=dayDiff(b.end);return d===0?'Dernier jour':'J-'+d};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
+const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
+const base=()=>location.href.split('#')[0];
+
+// ---------- Modèles ----------
+const C=(name,pts,desc='')=>({name,desc,pts});
+const TPL={
+trail:{label:'Trail et course',title:'Bingo du traileur',theme:'Trail',cells:[C('Sortie longue de plus de 2 h',2),C('Séance de fractionné',1),C('500 m D+ en une sortie',2),C('Sortie avant 7 h',1),C('3 renfos dans la semaine',2,'Gainage, squats, fentes : au moins 20 min chacun.'),C('Courir sous la pluie',1),C('Sortie avec un ami',1),C('Nouveau sentier',1,'Un chemin jamais emprunté.'),C("Étirements 5 jours d'affilée",2),C('10 répétitions en côte',2),C('Sortie de nuit à la frontale',2),C('3 sorties dans la semaine',2),C('1000 m D+ en une sortie',3),C('Une course avec dossard',3),C('Sortie de plus de 25 km',3),C('Reconnaissance du parcours',2)]},
+sport:{label:'Sport en général',title:'Bingo sport',theme:'Sport',cells:[C('3 séances dans la semaine',2),C('Essayer un nouveau sport',2),C('Séance à plusieurs',1),C('10 000 pas 5 jours',2),C('Séance avant 8 h',1),C("Gainage 5 jours d'affilée",2),C('Trajet à pied ou à vélo',1),C("Séance d'1 h 30",2),C('Monter 20 étages',1),C('Étirements après chaque séance',2,'Pendant une semaine.'),C('Sortie vélo de 50 km',3),C('1 km de natation',2),C('Une compétition',3),C('Séance sous la pluie',1),C('Yoga ou mobilité',1),C('Semaine complète du plan',3)]},
+menage:{label:'Ménage',title:'Bingo du ménage',theme:'Ménage',cells:[C('Nettoyer le frigo',2),C('Faire les vitres',2),C('Trier un placard',2),C('Lit fait 7 jours de suite',2),C('Vaisselle chaque soir 1 semaine',3),C('Détartrer la salle de bain',2),C('Aspirateur sous les meubles',1),C('Donner 5 objets',1),C('Linge plié le jour même',1),C('Nettoyer le four',3),C('Descendre les encombrants',2),C('Poubelles sorties 1 mois',2),C('Laver les rideaux',2),C("Ranger l'entrée",1),C('Plan de travail vide le soir',1),C("Grand ménage d'une pièce",3)]},
+asso:{label:'Association',title:"Bingo de l'asso",theme:'Association',cells:[C('Recruter un bénévole',3),C('Publier une actu',1),C('Mails traités en 48 h',1),C('Animer une réunion',2),C('Monter un partenariat',3),C('Mettre à jour le site',1),C('Tenir un stand',2),C('Remercier 5 bénévoles',1),C('Boucler une subvention',3),C('Rédiger un compte rendu',1),C('Organiser un événement',3),C('Former un nouveau',2),C('Ranger le local',1),C('Relancer les cotisations',2),C("Photo de l'équipe",1),C('Bilan de fin de saison',2)]},
+travail:{label:'Travail',title:'Bingo du boulot',theme:'Travail',cells:[C('Inbox à zéro',2),C('Journée sans réunion',2),C('Finir une tâche qui traîne',2),C('Déjeuner avec un collègue',1),C('Présenter en réunion',2),C('Documenter un process',2),C("Pause loin de l'écran 5 jours",1),C('Aider un collègue',1),C('Bloquer 2 h de concentration',1),C('Apprendre un raccourci',1),C('Livrer avant la date',3),C('Dire non à une demande',2),C('Ranger son bureau',1),C("Feedback à quelqu'un",1),C("Former quelqu'un",2),C("Partir à l'heure 5 jours",3)]}
+};
+
+// ---------- Stockage : Supabase ou démo locale ----------
+function makeSupabase(){
+  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const ok=({data,error})=>{if(error)throw error;return data};
+  return{demo:false,
+    async getBingo(id){const r=ok(await sb.from('bingo_games').select('id,config,created_at').eq('id',id).maybeSingle());return r?{id:r.id,...r.config}:null},
+    async players(id){return ok(await sb.from('bingo_players').select('id,name,ticks,created_at').eq('bingo_id',id).order('created_at'))},
+    async create(cfg){return ok(await sb.rpc('bingo_create',{p_config:cfg}))},
+    async update(id,key,cfg){ok(await sb.rpc('bingo_update',{p_id:id,p_key:key,p_config:cfg}))},
+    async remove(id,key){ok(await sb.rpc('bingo_delete',{p_id:id,p_key:key}))},
+    async join(id,name){return ok(await sb.rpc('bingo_join',{p_bingo:id,p_name:name}))},
+    async setTicks(pid,secret,ticks){ok(await sb.rpc('bingo_set_ticks',{p_player:pid,p_secret:secret,p_ticks:ticks}))},
+    async kick(id,key,pid){ok(await sb.rpc('bingo_remove_player',{p_bingo:id,p_key:key,p_player:pid}))},
+    watch(id,cb){
+      const ch=sb.channel('bingo-'+id)
+        .on('postgres_changes',{event:'*',schema:'public',table:'bingo_players',filter:'bingo_id=eq.'+id},cb)
+        .on('postgres_changes',{event:'*',schema:'public',table:'bingo_games',filter:'id=eq.'+id},cb)
+        .subscribe();
+      const t=setInterval(cb,30000);
+      const v=()=>{if(!document.hidden)cb()};document.addEventListener('visibilitychange',v);
+      return()=>{clearInterval(t);document.removeEventListener('visibilitychange',v);sb.removeChannel(ch)};
+    }};
+}
+function makeLocal(){
+  const K='bingo-demo-db';const load=()=>ls.get(K)||{bingos:{},keys:{},players:{},pkeys:{}};const save=d=>{ls.set(K,d);fire()};
+  const subs=new Set();const fire=()=>subs.forEach(f=>f());
+  window.addEventListener('storage',e=>{if(e.key===K)fire()});
+  const need=(c,m)=>{if(!c)throw new Error(m)};
+  return{demo:true,
+    async getBingo(id){const b=load().bingos[id];return b?{id,...b.config}:null},
+    async players(id){return Object.values(load().players).filter(p=>p.bingo_id===id).sort((a,b)=>a.created_at-b.created_at)},
+    async create(cfg){const d=load(),id=rid(12),key=rid(32);d.bingos[id]={config:cfg};d.keys[id]=key;save(d);return{id,key}},
+    async update(id,key,cfg){const d=load();need(d.keys[id]===key,'clé invalide');d.bingos[id].config=cfg;save(d)},
+    async remove(id,key){const d=load();need(d.keys[id]===key,'clé invalide');delete d.bingos[id];for(const p of Object.values(d.players))if(p.bingo_id===id)delete d.players[p.id];save(d)},
+    async join(id,name){const d=load(),pid=rid(16),secret=rid(32);d.players[pid]={id:pid,bingo_id:id,name,ticks:{},created_at:Date.now()};d.pkeys[pid]=secret;save(d);return{player_id:pid,secret}},
+    async setTicks(pid,secret,ticks){const d=load();need(d.pkeys[pid]===secret,'clé invalide');d.players[pid].ticks=ticks;save(d)},
+    async kick(id,key,pid){const d=load();need(d.keys[id]===key,'clé invalide');delete d.players[pid];save(d)},
+    watch(id,cb){subs.add(cb);return()=>subs.delete(cb)}};
+}
+let api=null;
+try{api=(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)?makeSupabase():makeLocal()}catch(e){api=makeLocal()}
+$('#demo').hidden=!api.demo;
+
+// ---------- Calculs ----------
+function lines(n){const r=[...Array(n).keys()],L=[];
+  r.forEach(a=>L.push({k:'r'+a,c:r.map(c=>a*n+c)}));r.forEach(a=>L.push({k:'c'+a,c:r.map(c=>c*n+a)}));
+  L.push({k:'d0',c:r.map(i=>i*n+i)});L.push({k:'d1',c:r.map(i=>i*n+n-1-i)});return L}
+function score(b,ticks){
+  const n=b.size,on=i=>!!(ticks&&ticks[i]);let pts=0,ln=0;const lnCells=new Set();
+  for(let i=0;i<n*n;i++)if(on(i))pts+=Number(b.cells[i]?.pts)||0;
+  for(const l of lines(n))if(l.c.every(on)){ln++;l.c.forEach(i=>lnCells.add(i))}
+  const full=[...Array(n*n).keys()].every(on);
+  return{pts,lines:ln,full,lnCells,count:[...Array(n*n).keys()].filter(on).length,total:pts+ln*(+b.bonusLine||0)+(full?(+b.bonusFull||0):0)};
+}
+// Écart des totaux de lignes, colonnes et diagonales par rapport à la moyenne
+function cost(pts,n){const avg=pts.reduce((a,b)=>a+b,0)/n;let s=0;for(const l of lines(n)){const t=l.c.reduce((a,i)=>a+pts[i],0);s+=(t-avg)**2}return s}
+function balance(cells,n){
+  const N=n*n;let best=cells.map((_,i)=>i),bestC=cost(best.map(i=>cells[i].pts),n);
+  for(let run=0;run<12;run++){
+    let p=best.slice();if(run)for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+    let pts=p.map(i=>cells[i].pts),c=cost(pts,n),T=2;
+    for(let it=0;it<6000;it++){
+      const a=Math.floor(Math.random()*N),b=Math.floor(Math.random()*N);if(pts[a]===pts[b])continue;
+      [pts[a],pts[b]]=[pts[b],pts[a]];const c2=cost(pts,n);
+      if(c2<=c||Math.random()<Math.exp((c-c2)/T)){[p[a],p[b]]=[p[b],p[a]];c=c2;if(c<bestC){bestC=c;best=p.slice()}}else[pts[a],pts[b]]=[pts[b],pts[a]];
+      T*=0.999;
+    }
+  }
+  return best.map(i=>cells[i]);
+}
+function rankPlayers(b,players){
+  const r=players.map(p=>({...p,s:score(b,p.ticks)})).sort((a,c)=>c.s.total-a.s.total||String(a.name).localeCompare(c.name));
+  r.forEach((p,i)=>p.rank=i&&p.s.total===r[i-1].s.total?r[i-1].rank:i+1);
+  const W=Math.min(+b.winners||0,r.length),L=Math.min(+b.losers||0,Math.max(0,r.length-W));
+  if(r.length>1){const wMin=W?r[W-1].s.total:Infinity;const lMax=L?r[r.length-L].s.total:-Infinity;
+    r.forEach(p=>{p.win=W>0&&p.s.total>=wMin&&p.s.total>0;p.lose=L>0&&!p.win&&p.s.total<=lMax})}
+  return r;
+}
+
+// ---------- Mémoire locale ----------
+const mine=()=>ls.get('bingo-mine')||{};
+const remember=(b)=>{const m=mine();m[b.id]={title:b.title,end:b.end,start:b.start,theme:b.theme,seen:Date.now()};ls.set('bingo-mine',m)};
+const forget=id=>{const m=mine();delete m[id];ls.set('bingo-mine',m)};
+const adminKey=id=>ls.get('bingo-admin-'+id);
+const myPlayer=id=>ls.get('bingo-player-'+id);
+const lastName=()=>ls.get('bingo-name')||'';
+
+// ---------- Routage ----------
+let unwatch=null,cur=null,players=[],route=null,draft=null,justCreated=null;
+function params(){return new URLSearchParams(location.hash.slice(1))}
+function onRoute(){
+  const P=params();
+  // liens perso et admin : on les garde sur l'appareil puis on les retire de l'adresse
+  if(P.get('b')&&(P.get('p')||P.get('k'))){const id=P.get('b');
+    if(P.get('k'))ls.set('bingo-admin-'+id,P.get('k'));
+    if(P.get('p')){const [pid,secret]=P.get('p').split('.');if(pid&&secret)ls.set('bingo-player-'+id,{pid,secret})}
+    history.replaceState(null,'','#b='+id);}
+  const h=location.hash.slice(1);if(h===route)return;route=h;
+  if(unwatch){unwatch();unwatch=null}cur=null;players=[];closeSheet();window.scrollTo(0,0);
+  const Q=params();
+  if(h==='nouveau')return renderEditor(null);
+  if(Q.get('b')&&Q.has('modifier'))return openBingo(Q.get('b'),true);
+  if(Q.get('b'))return openBingo(Q.get('b'));
+  renderHome();
+}
+
+function rulesBand(b){
+  return `<section class="rules"><div class="wrap">
+  <div><strong>Points par case</strong>selon la difficulté, de 1 à ${PTS_MAX}.</div>
+  <div><strong>+${esc(b?.bonusLine??3)}</strong>par ligne, colonne ou diagonale complète.</div>
+  <div><strong>+${esc(b?.bonusFull??10)}</strong>pour la grille entière.</div>
+  <div><strong>1 action, 1 case</strong>chaque case ne se valide qu'une fois. Pas d'effort en plus juste pour une case.</div>
+  </div></section>`;
+}
+
+function renderHome(){
+  const m=Object.entries(mine()).sort((a,b)=>(b[1].seen||0)-(a[1].seen||0));
+  const cards=m.map(([id,b])=>`<a class="card" href="#b=${esc(id)}"><span class="small">${esc(b.theme||'Bingo')}</span><h3>${esc(b.title)}</h3><div class="small">Du ${esc(fmtD(b.start||b.end))} au ${esc(fmtD(b.end))} · <b style="color:var(--redk)">${esc(status(b))}</b></div></a>`).join('');
+  app.innerHTML=`<div class="hero"><div class="wrap"><h1>Se motiver à plusieurs, une case à la fois</h1><p>Créez une grille de défis commune, partagez le lien à vos amis et suivez le classement en direct. Pas de compte à créer : un pseudo suffit.</p><div class="meta"><button class="white" id="hc" type="button">Créer un bingo</button></div></div></div>
+  <div class="wrap"><section><h2>Mes bingos</h2>${cards?`<div class="cards">${cards}</div>`:`<div class="note">Aucun bingo sur cet appareil pour l'instant. Crée le premier à partir d'un modèle, ou ouvre le lien qu'un ami t'a envoyé.</div>`}</section></div>${rulesBand()}`;
+  $('#hc').onclick=()=>location.hash='nouveau';
+}
+
+// ---------- Éditeur ----------
+function blankDraft(){
+  const s=new Date(),e=new Date();e.setDate(e.getDate()+30);
+  const t=TPL.trail;
+  return{tpl:'trail',title:t.title,theme:t.theme,size:4,start:ymd(s),end:ymd(e),bonusLine:3,bonusFull:10,winners:1,losers:1,reward:'',gage:'Offrir une tablette de chocolat au gagnant',cells:t.cells.map(c=>({...c})),name:lastName(),sel:0};
+}
+function fitCells(d){const N=d.size*d.size;const c=d.cells.slice(0,N);while(c.length<N)c.push({name:'',desc:'',pts:1});return c}
+
+function renderEditor(existing){
+  const edit=!!existing;
+  draft=edit?{...existing,cells:existing.cells.map(c=>({...c})),sel:0,tpl:''}:blankDraft();
+  app.innerHTML=`<div class="hero"><div class="wrap"><h1>${edit?'Modifier le bingo':'Nouveau bingo'}</h1><p>${edit?'Les joueurs gardent leurs cases cochées. Changer les points modifie les scores.':'Choisis un modèle, ajuste chaque case, équilibre les points, puis partage le lien.'}</p></div></div>
+  <div class="wrap"><section><form class="form" id="f" novalidate>
+  <fieldset><legend>Le bingo</legend>
+   <div class="two">${edit?'':`<div><label for="tpl">Modèle</label><select id="tpl">${Object.entries(TPL).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('')}<option value="vide">Grille vide</option></select></div>`}
+   <div><label for="ti">Nom du bingo *</label><input id="ti" maxlength="80" required></div><div><label for="th">Thème</label><input id="th" maxlength="40"></div></div>
+   <div class="two"><div><label for="sd">Date de début *</label><input id="sd" type="date" required></div><div><label for="ed">Date de fin *</label><input id="ed" type="date" required></div>${edit?'':`<div><label for="nm">Ton pseudo *</label><input id="nm" maxlength="30" placeholder="Ex. Adrien"></div>`}</div>
+  </fieldset>
+  <fieldset><legend>La grille</legend>
+   ${edit?`<p class="small" style="margin:0">Grille ${draft.size}×${draft.size} (la taille ne peut plus changer).</p>`:`<div><label>Taille</label><div class="seg" id="sz">${[3,4,5,6].map(n=>`<button type="button" data-n="${n}">${n}×${n}</button>`).join('')}</div></div>`}
+   <div class="cols" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+    <div><div id="bal"></div><p class="small">Chiffres en bordure : total de points de chaque ligne, colonne et diagonale. En rouge, au-dessus de la moyenne ; en noir, en dessous.</p>
+     <div class="actions"><button type="button" class="red" id="auto">Équilibrer automatiquement</button><button type="button" class="ghost" id="mix">Mélanger</button></div></div>
+    <div><div class="panel" id="pn"></div><div class="stats" id="st" style="margin-top:12px"></div></div>
+   </div>
+  </fieldset>
+  <fieldset><legend>Points bonus</legend><div class="two"><div><label for="bl">Par ligne, colonne ou diagonale</label><input id="bl" type="number" min="0" max="50" inputmode="numeric"></div><div><label for="bf">Grille complète</label><input id="bf" type="number" min="0" max="200" inputmode="numeric"></div></div></fieldset>
+  <fieldset><legend>Gagnants et perdants</legend>
+   <div class="two"><div><label for="wn">Nombre de gagnants</label><input id="wn" type="number" min="0" max="10" inputmode="numeric"></div><div><label for="lo">Nombre de perdants</label><input id="lo" type="number" min="0" max="10" inputmode="numeric"></div></div>
+   <div class="two"><div><label for="rw">Récompense des gagnants (facultatif)</label><textarea id="rw" rows="2" maxlength="200" placeholder="Ex. Choisit le prochain resto"></textarea></div><div><label for="gg">Gage des perdants (facultatif)</label><textarea id="gg" rows="2" maxlength="200" placeholder="Ex. Offre une tablette de chocolat"></textarea></div></div>
+  </fieldset>
+  <div class="actions"><button class="red" type="submit" id="go">${edit?'Enregistrer':'Créer le bingo'}</button><a href="${edit?'#b='+esc(existing.id):'#'}" class="small">Annuler</a></div>
+  </form></section></div>`;
+  const F=id=>document.getElementById(id);
+  const map=[['title','ti'],['theme','th'],['start','sd'],['end','ed'],['bonusLine','bl'],['bonusFull','bf'],['winners','wn'],['losers','lo'],['reward','rw'],['gage','gg']];
+  if(!edit)map.push(['name','nm']);
+  const fill=()=>{for(const[k,id] of map)F(id).value=draft[k]??'';if(!edit){F('tpl').value=draft.tpl;sizeBtns()}draft.cells=fitCells(draft);drawGrid();drawPanel()};
+  const sizeBtns=()=>F('sz').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===draft.size));
+  for(const[k,id] of map)F(id).addEventListener('input',e=>draft[k]=e.target.value);
+  function drawGrid(){
+    const n=draft.size,pts=draft.cells.map(c=>+c.pts||0),total=pts.reduce((a,b)=>a+b,0),avg=total/n;
+    const L=Object.fromEntries(lines(n).map(l=>[l.k,l.c.reduce((a,i)=>a+pts[i],0)]));
+    const tot=v=>{const d=v-avg;return `<div class="tot${d>0.5?' hi':d<-0.5?' lo':''}" title="Moyenne ${avg.toFixed(1)}">${v}</div>`};
+    let h='';
+    for(let r=0;r<n;r++){for(let c=0;c<n;c++){const i=r*n+c,x=draft.cells[i];h+=`<button type="button" class="cell${x.name.trim()?'':' empty'}${draft.sel===i?' sel':''}" data-i="${i}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+x.pts||0))}</span>${x.name.trim()?esc(x.name):'À remplir'}</button>`}h+=tot(L['r'+r])}
+    for(let c=0;c<n;c++)h+=tot(L['c'+c]);
+    h+=`<div class="corner">↘ ${L.d0}<br>↙ ${L.d1}</div>`;
+    F('bal').innerHTML=`<div class="bal g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr)) 40px;grid-auto-rows:auto"><div class="grid g${n}" style="grid-column:1/-1;display:contents">${h}</div></div>`;
+    const vals=Object.values(L),mx=Math.max(...vals),mn=Math.min(...vals),filled=draft.cells.filter(c=>c.name.trim()).length;
+    F('st').innerHTML=`<div><strong>${total}</strong><span class="small">points au total</span></div><div><strong>${avg.toFixed(1)}</strong><span class="small">moyenne par ligne</span></div><div><strong>${mx-mn}</strong><span class="small">écart max entre lignes</span></div><div><strong>${filled}/${n*n}</strong><span class="small">cases remplies</span></div>`;
+  }
+  function drawPanel(){
+    const i=draft.sel,x=draft.cells[i],N=draft.cells.length;
+    F('pn').innerHTML=`<h3>Case ${i+1}</h3>
+     <div><label for="cn">Nom *</label><input id="cn" maxlength="${NAME_MAX}" value="${esc(x.name)}" class="${x.name.trim()?'':'bad'}"><div class="cnt" id="cnc">${x.name.length}/${NAME_MAX}</div></div>
+     <div><label for="cd">Description (facultatif)</label><textarea id="cd" rows="3" maxlength="${DESC_MAX}" placeholder="Comment la case se valide, ce qui compte comme preuve…">${esc(x.desc||'')}</textarea></div>
+     <div class="two"><div><label for="cp">Points *</label><select id="cp">${[...Array(PTS_MAX).keys()].map(k=>k+1).map(p=>`<option value="${p}"${+x.pts===p?' selected':''}>${plural(p,'point')}</option>`).join('')}</select></div>
+     <div><label for="cm">Échanger avec la case</label><select id="cm">${[...Array(N).keys()].map(k=>`<option value="${k}"${k===i?' selected':''}>${k+1}${k===i?' (celle-ci)':''}</option>`).join('')}</select></div></div>
+     <div class="actions"><button type="button" class="ghost" id="pv"${i?'':' disabled'}>Case précédente</button><button type="button" class="ghost" id="nx"${i<N-1?'':' disabled'}>Case suivante</button></div>`;
+    F('cn').oninput=e=>{x.name=e.target.value;F('cnc').textContent=x.name.length+'/'+NAME_MAX;e.target.classList.toggle('bad',!x.name.trim());drawGrid()};
+    F('cd').oninput=e=>x.desc=e.target.value;
+    F('cp').onchange=e=>{x.pts=+e.target.value;drawGrid()};
+    F('cm').onchange=e=>{const j=+e.target.value;if(j===i)return;[draft.cells[i],draft.cells[j]]=[draft.cells[j],draft.cells[i]];draft.sel=j;drawGrid();drawPanel();toast('Cases '+(i+1)+' et '+(j+1)+' échangées.')};
+    F('pv').onclick=()=>{draft.sel--;drawGrid();drawPanel()};
+    F('nx').onclick=()=>{draft.sel++;drawGrid();drawPanel()};
+  }
+  F('bal').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;draft.sel=+c.dataset.i;drawGrid();drawPanel();F('cn').focus()};
+  F('auto').onclick=()=>{const before=cost(draft.cells.map(c=>+c.pts||0),draft.size);draft.cells=balance(draft.cells,draft.size);const after=cost(draft.cells.map(c=>+c.pts||0),draft.size);drawGrid();drawPanel();toast(after<before?'Cases replacées pour équilibrer les lignes.':'La grille était déjà au mieux.')};
+  F('mix').onclick=()=>{const a=draft.cells;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}drawGrid();drawPanel()};
+  if(!edit){
+    F('tpl').onchange=e=>{draft.tpl=e.target.value;const t=TPL[draft.tpl];if(t){draft.title=t.title;draft.theme=t.theme;draft.cells=t.cells.map(c=>({...c}))}else{draft.title='';draft.theme='';draft.cells=[]}draft.sel=0;fill()};
+    F('sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const keep=draft.cells;draft.size=+b.dataset.n;draft.cells=fitCells({size:draft.size,cells:keep.filter(c=>c.name.trim()).concat(keep.filter(c=>!c.name.trim()))});draft.sel=Math.min(draft.sel,draft.size**2-1);sizeBtns();drawGrid();drawPanel()};
+  }
+  F('f').onsubmit=async e=>{e.preventDefault();
+    const n=draft.size,cells=draft.cells.slice(0,n*n).map(c=>({name:String(c.name).trim().slice(0,NAME_MAX),desc:String(c.desc||'').trim().slice(0,DESC_MAX),pts:Math.min(PTS_MAX,Math.max(1,Math.round(+c.pts)||1))}));
+    if(!String(draft.title).trim())return F('ti').focus(),toast('Donne un nom au bingo.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.start))return F('sd').focus(),toast('Choisis une date de début.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.end))return F('ed').focus(),toast('Choisis une date de fin.');
+    if(draft.end<draft.start)return F('ed').focus(),toast('La date de fin doit être après le début.');
+    const empty=cells.findIndex(c=>!c.name);if(empty>=0){draft.sel=empty;drawGrid();drawPanel();F('cn').focus();return toast(`La case ${empty+1} n'a pas de nom.`)}
+    if(!edit&&!String(draft.name).trim())return F('nm').focus(),toast('Indique ton pseudo.');
+    const cfg={title:String(draft.title).trim(),theme:String(draft.theme||'').trim(),size:n,start:draft.start,end:draft.end,cells,
+      bonusLine:Math.max(0,Math.round(+draft.bonusLine)||0),bonusFull:Math.max(0,Math.round(+draft.bonusFull)||0),
+      winners:Math.max(0,Math.min(10,Math.round(+draft.winners)||0)),losers:Math.max(0,Math.min(10,Math.round(+draft.losers)||0)),
+      reward:String(draft.reward||'').trim(),gage:String(draft.gage||'').trim()};
+    F('go').disabled=true;
+    try{
+      if(edit){await api.update(existing.id,adminKey(existing.id),cfg);toast('Bingo enregistré.');location.hash='b='+existing.id;return}
+      const r=await api.create(cfg);ls.set('bingo-admin-'+r.id,r.key);remember({id:r.id,...cfg});
+      const name=String(draft.name).trim();ls.set('bingo-name',name);
+      const p=await api.join(r.id,name);ls.set('bingo-player-'+r.id,{pid:p.player_id,secret:p.secret});
+      justCreated=r.id;location.hash='b='+r.id;
+    }catch(err){F('go').disabled=false;toast("Ça n'a pas pu être enregistré : "+(err?.message||'erreur'))}
+  };
+  fill();
+}
+
+// ---------- Page d'un bingo ----------
+async function openBingo(id,editMode){
+  if(!/^[a-z0-9]{6,40}$/.test(id)){location.hash='';return}
+  app.innerHTML='<div class="wrap"><p class="load">Chargement du bingo…</p></div>';
+  let b;try{b=await api.getBingo(id)}catch(e){app.innerHTML=`<div class="wrap"><section><h2>Connexion impossible</h2><p>Le bingo n'a pas pu être chargé. Vérifie ta connexion et recharge la page.</p></section></div>`;return}
+  if(route!==location.hash.slice(1))return;
+  if(!b){forget(id);app.innerHTML=`<div class="wrap"><section><h2>Bingo introuvable</h2><p>Il a peut-être été supprimé, ou le lien est incomplet.</p><a href="#">Retour à l'accueil</a></section></div>`;return}
+  if(editMode){if(!adminKey(id)){location.hash='b='+id;return}return renderEditor(b)}
+  cur=b;remember(b);
+  const refresh=async()=>{try{const [nb,pl]=await Promise.all([api.getBingo(id),api.players(id)]);if(!cur||cur.id!==id)return;if(!nb){location.hash='';return}cur=nb;players=pl;renderBingo()}catch(e){}};
+  try{players=await api.players(id)}catch(e){players=[]}
+  renderBingo();
+  unwatch=api.watch(id,refresh);
+  if(justCreated===id){justCreated=null;shareSheet(true)}
+}
+
+function me(){const m=cur&&myPlayer(cur.id);return m&&players.find(p=>p.id===m.pid)?m:null}
+
+function renderBingo(){
+  const b=cur;if(!b)return;
+  const n=b.size,m=me(),mp=m&&players.find(p=>p.id===m.pid),ph=phase(b),admin=!!adminKey(b.id);
+  const s=mp?score(b,mp.ticks):null;
+  const ranked=rankPlayers(b,players);
+  const cells=b.cells.map((c,i)=>{const on=!!mp?.ticks?.[i];return `<button type="button" class="cell${on?' on':''}${s?.lnCells.has(i)?' ln':''}" data-i="${i}" aria-label="${esc(c.name)}, ${plural(c.pts,'point')}${on?', validée':''}"><span class="pts">${'<b></b>'.repeat(Math.min(PTS_MAX,+c.pts||1))}</span>${esc(c.name)}</button>`}).join('');
+  const board=ranked.map(p=>`<div class="row${p.id===m?.pid?' me':''}${ph==='fini'&&p.win?' win':''}${ph==='fini'&&p.lose?' lose':''}"><div class="rk">${p.rank}</div><div><div class="nm">${esc(p.name||'Joueur')}${p.id===m?.pid?' (toi)':''}${p.win?`<span class="tag">${ph==='fini'?'Gagnant':'Dans les gagnants'}</span>`:''}${p.lose?`<span class="tag l">${ph==='fini'?'Perdant':'Zone gage'}</span>`:''}</div><div class="small">${p.s.count}/${n*n} cases · ${plural(p.s.pts,'pt')}${p.s.lines?` · ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' · grille complète':''}</div><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(i=>`<b class="${p.ticks?.[i]?'on':''}"></b>`).join('')}</div></div><div class="sc">${p.s.total}<small> pts</small>${admin&&p.id!==m?.pid?`<br><button type="button" class="link" data-kick="${esc(p.id)}" style="min-height:32px;font-size:13px">Retirer</button>`:''}</div></div>`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
+  const feed=players.flatMap(p=>Object.entries(p.ticks||{}).map(([i,t])=>({p,i,t}))).sort((a,c)=>(c.t.at||0)-(a.t.at||0)).slice(0,15)
+    .map(({p,i,t})=>`<li><b>${esc(p.name)}</b> a validé « ${esc(b.cells[i]?.name)} » <span class="small">· ${esc(fmtT(t.at||0))}</span>${t.note?`<q>${esc(t.note)}</q>`:''}</li>`).join('');
+  let result='';
+  if(ph==='fini'&&ranked.length>1){const W=ranked.filter(p=>p.win),L=ranked.filter(p=>p.lose);
+    result=`<div class="result">Bingo terminé.${W.length?` ${W.length>1?'Gagnants':'Gagnant'} : <b>${W.map(p=>esc(p.name)).join(', ')}</b>${b.reward?` (${esc(b.reward)})`:''}.`:''}${L.length?` ${L.length>1?'Perdants':'Perdant'} : <b>${L.map(p=>esc(p.name)).join(', ')}</b>${b.gage?` (gage : ${esc(b.gage)})`:''}.`:''}</div>`}
+  const canJoin=!mp&&ph!=='fini';
+  const join=canJoin?`<div class="note" style="margin-bottom:16px"><form id="jf" class="actions" novalidate><div style="flex:1 1 200px"><label for="jn">Rejoindre avec ton pseudo</label><input id="jn" maxlength="30" value="${esc(lastName())}"></div><button class="red" type="submit" style="align-self:end">Rejoindre</button></form>${players.length?`<p class="small" style="margin:8px 0 0">Tu as déjà rejoint sur un autre appareil ? Ouvre ton lien perso depuis cet appareil-là (bouton « Mon lien perso »).</p>`:''}</div>`:'';
+  const hint=ph==='avant'?`Le bingo commence le ${esc(fmtD(b.start))}. Tu pourras cocher tes cases à partir de cette date.`:ph==='fini'?'Le bingo est terminé, les cases sont figées.':mp?'Touche une case pour la valider, avec un commentaire si tu veux.':'Rejoins le bingo pour cocher tes cases.';
+  const stake=[b.reward?`Récompense : ${esc(b.reward)}`:'',b.gage?`Gage : ${esc(b.gage)}`:''].filter(Boolean);
+  const jv=$('#jn')?.value,hadFocus=document.activeElement?.id==='jn';
+  app.innerHTML=`<div class="hero"><div class="wrap"><span class="k">${esc(b.theme||'Bingo')} · grille ${n}×${n}</span><h1>${esc(b.title)}</h1>
+  <div class="meta"><span class="chip y">${esc(status(b))}</span><span class="chip">Du ${esc(fmtD(b.start))} au ${esc(fmtD(b.end))}</span><span class="chip">${plural(players.length,'joueur')}</span>${+b.winners?`<span class="chip">${plural(+b.winners,'gagnant')}</span>`:''}${+b.losers?`<span class="chip">${plural(+b.losers,'perdant')}</span>`:''}${s?`<span class="chip y">Ton score : ${s.total} pts</span>`:''}</div>
+  ${stake.length?`<p style="margin-top:12px">${stake.join(' · ')}</p>`:''}
+  <div class="meta"><button type="button" class="white" id="inv">Inviter des amis</button>${mp?'<button type="button" class="ghost" id="perso">Mon lien perso</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
+  <div class="wrap"><section class="cols"><div>${result}${join}<h2>${mp?'Ta grille':'La grille'}</h2><p class="small" style="margin-top:-8px">${hint}</p><div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
+  <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
+  ${rulesBand(b)}
+  <div class="wrap"><section class="actions"><a href="#">Accueil</a>${admin?'<button type="button" class="link" id="del">Supprimer ce bingo</button>':''}</section></div>`;
+  if(jv!=null&&$('#jn')){$('#jn').value=jv;if(hadFocus)$('#jn').focus()}
+  $('#g').onclick=e=>{const c=e.target.closest('.cell');if(c)openCell(+c.dataset.i)};
+  $('#inv').onclick=()=>shareSheet(false);
+  if($('#perso'))$('#perso').onclick=persoSheet;
+  if($('#mod'))$('#mod').onclick=()=>location.hash='b='+b.id+'&modifier';
+  $('#bd').onclick=async e=>{const k=e.target.dataset.kick;if(!k)return;if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='Confirmer';return}
+    try{await api.kick(b.id,adminKey(b.id),k);players=players.filter(p=>p.id!==k);renderBingo()}catch(err){toast('Impossible de retirer ce joueur.')}};
+  const jf=$('#jf');if(jf)jf.onsubmit=async e=>{e.preventDefault();const name=$('#jn').value.trim();if(!name)return toast('Indique ton pseudo.');
+    if(players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast('Ce pseudo est déjà pris dans ce bingo.');
+    ls.set('bingo-name',name);
+    try{const r=await api.join(b.id,name);ls.set('bingo-player-'+b.id,{pid:r.player_id,secret:r.secret});players=await api.players(b.id);renderBingo();toast('Bienvenue dans le bingo !')}catch(err){toast("Impossible de rejoindre : "+(err?.message||'erreur'))}};
+  const del=$('#del');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='Confirmer la suppression (définitif)';return}
+    try{await api.remove(b.id,adminKey(b.id));forget(b.id);ls.del('bingo-admin-'+b.id);location.hash=''}catch(err){toast('Suppression impossible.')}};
+}
+
+let q=Promise.resolve();
+function saveTicks(ticks){
+  const m=me();if(!m)return;
+  const p=players.find(x=>x.id===m.pid);const prev=p.ticks;p.ticks=ticks;renderBingo();
+  q=q.then(()=>api.setTicks(m.pid,m.secret,ticks)).catch(err=>{p.ticks=prev;renderBingo();toast("Pas enregistré : "+(err?.message||'erreur'))});
+}
+
+function copyRow(label,val,id){return `<div><label for="${id}">${label}</label><div class="actions" style="flex-wrap:nowrap"><input id="${id}" readonly value="${esc(val)}"><button type="button" data-copy="${id}">Copier</button></div></div>`}
+function wireCopy(){$('#sheet').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const i=document.getElementById(b.dataset.copy);i.select();try{await navigator.clipboard.writeText(i.value);toast('Copié.')}catch(e){try{document.execCommand('copy');toast('Copié.')}catch(e2){toast('Sélectionne le texte et copie-le.')}}})}
+function shareSheet(created){
+  const b=cur;if(!b)return;const link=base()+'#b='+b.id,k=adminKey(b.id);
+  $('#sheet').innerHTML=`<h3>${created?'Bingo créé !':'Inviter des amis'}</h3>
+  ${api.demo?'<div class="note">Mode démo : le lien ne marchera que sur cet appareil tant que la base de données n\'est pas branchée.</div>':''}
+  ${copyRow("Lien à envoyer à tes amis",link,'lk')}
+  ${k?copyRow("Ton lien organisateur (à garder pour toi : il permet de modifier et supprimer)",link+'&k='+k,'ak'):''}
+  <div class="actions"><button type="button" class="red" id="cl">C'est noté</button></div>`;
+  openSheet();wireCopy();
+}
+function persoSheet(){
+  const m=me();if(!m)return;const link=base()+'#b='+cur.id+'&p='+m.pid+'.'+m.secret;
+  $('#sheet').innerHTML=`<h3>Ton lien perso</h3><p style="margin:0">Ouvre-le sur ton téléphone ou un autre ordinateur pour retrouver ta grille. Ne le partage pas : il permet de cocher à ta place.</p>${copyRow('Lien perso',link,'pl')}<div class="actions"><button type="button" class="red" id="cl">Fermer</button></div>`;
+  openSheet();wireCopy();
+}
+function openCell(i){
+  const b=cur,c=b.cells[i],m=me(),mp=m&&players.find(p=>p.id===m.pid),t=mp?.ticks?.[i],ph=phase(b);
+  const others=players.filter(p=>p.id!==m?.pid&&p.ticks?.[i]).map(p=>esc(p.name)).join(', ');
+  $('#sheet').innerHTML=`<span class="small">${plural(c.pts,'point')} · case ${i+1}</span><h3>${esc(c.name)}</h3>${c.desc?`<p style="margin:0">${esc(c.desc)}</p>`:''}${others?`<p class="small" style="margin:0">Déjà validée par ${others}.</p>`:''}
+  ${!mp?`<p style="margin:0" class="small">Rejoins le bingo pour valider cette case.</p>`:t?`<p style="margin:0">Validée le ${esc(fmtT(t.at||0))}.</p>${t.note?`<div class="note">${esc(t.note)}</div>`:''}`:ph==='avant'?`<p style="margin:0" class="small">Le bingo commence le ${esc(fmtD(b.start))}.</p>`:ph==='fini'?'<p style="margin:0" class="small">Le bingo est terminé.</p>':`<div><label for="nt">Commentaire ou preuve (facultatif)</label><textarea id="nt" rows="3" maxlength="280" placeholder="Ex. 2 h 15, 18 km"></textarea></div>`}
+  <div class="actions">${mp&&ph==='en cours'?(t?'<button type="button" class="ghost" id="un">Annuler la case</button>':'<button type="button" class="red" id="ok">Valider la case</button>'):''}<button type="button" class="link" id="cl">Fermer</button></div>`;
+  openSheet();
+  const ok=$('#ok');if(ok)ok.onclick=()=>{saveTicks({...(mp.ticks||{}),[i]:{at:Date.now(),note:($('#nt').value||'').trim().slice(0,280)}});closeSheet();toast('+'+plural(c.pts,'point'))};
+  const un=$('#un');if(un)un.onclick=()=>{const tk={...(mp.ticks||{})};delete tk[i];saveTicks(tk);closeSheet()};
+}
+function openSheet(){$('#ov').hidden=false;$('#cl').onclick=closeSheet;($('#nt')||$('#ok')||$('#cl')).focus()}
+function closeSheet(){$('#ov').hidden=true}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#newb').onclick=()=>location.hash='nouveau';
+window.addEventListener('hashchange',onRoute);
+onRoute();
+}
+</script>
+</body></html>

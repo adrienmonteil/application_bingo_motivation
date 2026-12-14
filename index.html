@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SquadGrid</title>
+<meta name="theme-color" content="#e8401f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SquadGrid">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="SquadGrid, application pour créer des bingos entre amis et se motiver mutuellement : une grille commune de défis de 3×3 à 6×6, des points par case, des bonus de ligne et de grille complète, des dates de début et de fin, des gagnants et des perdants avec récompense ou gage. Chacun coche ses cases avec un commentaire et le classement se met à jour en direct. Ressemble à un carton de bingo coloré avec des tampons rouges.">
 <meta name="description" content="Créez un bingo de défis entre amis, partagez le lien, suivez le classement en direct.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -160,7 +167,7 @@ const status=b=>{const p=phase(b);if(p==='avant'){const d=dayDiff(b.start);retur
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
 const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
 const COL={rouge:'#e8401f',bleu:'#2457d6',vert:'#1d8a4e',jaune:'#f5bd02'};
-const setColor=c=>{document.documentElement.dataset.c=COL[c]&&c!=='rouge'?c:''};
+const setColor=c=>{document.documentElement.dataset.c=COL[c]&&c!=='rouge'?c:'';document.querySelector('meta[name=theme-color]')?.setAttribute('content',COL[c]||COL.rouge)};
 // Réduit le texte d'une case jusqu'à ce qu'il tienne dans le carré
 function fit(root=document){
   const grids=root.matches?.('.grid,.bal')?[root]:[...root.querySelectorAll('.grid,.bal')];if(!grids.length&&root.querySelector?.('.cell'))grids.push(root);
@@ -500,4 +507,5 @@ window.addEventListener('hashchange',onRoute);
 onRoute();
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>

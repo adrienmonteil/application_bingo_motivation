@@ -47,6 +47,17 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .gbtn svg{width:20px;height:20px;flex:none}
+.land{background:var(--red);color:var(--on);padding:40px 0 56px}
+.land .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center}
+.land h1{font-size:clamp(40px,8vw,76px);line-height:1;margin:0 0 14px;font-weight:900;letter-spacing:-.03em}
+.land .lead{font-size:clamp(18px,2.4vw,22px);margin:0 0 26px;max-width:30ch}
+.land .gbtn{min-height:52px;padding:0 22px;font-size:17px;border:0;width:max-content;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.land .grid{max-width:380px;width:100%;justify-self:center;transform:rotate(2deg);box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.land .cell{font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:32px}
+.steps div{display:flex;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;font-weight:800;font-size:17px;line-height:1.25}
+.steps b{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:var(--on);margin-right:10px;font-size:15px}
+@media(max-width:800px){.land{padding:26px 0 36px}.land .wrap{grid-template-columns:minmax(0,1fr);gap:30px}.land .grid{max-width:300px}.land .cell{font-size:11px}.steps{grid-template-columns:minmax(0,1fr);margin-top:22px;gap:10px}.steps div{padding:12px 14px}}
 .demo{background:var(--yel);color:#1d1410;font-size:14px;font-weight:600;text-align:center;padding:6px 12px}
 .hero{background:var(--g);color:var(--on);padding:22px 0 34px}
 .hero h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:900;letter-spacing:-.02em}
@@ -290,7 +301,7 @@ const myPlayer=id=>ls.get('bingo-player-'+id);
 const lastName=()=>ls.get('bingo-name')||(user?.user_metadata?.full_name||user?.user_metadata?.name||'').slice(0,30);
 
 // ---------- Compte ----------
-let user=null;
+let user=null,authReady=!api.onAuth;
 const localKeys=()=>{const admins=[],pls=[];
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),id=k.split('-').pop();
     if(k.startsWith('bingo-admin-')){const key=ls.get(k);if(key)admins.push({id,key})}
@@ -312,10 +323,6 @@ async function signIn(){
   try{sessionStorage.setItem('bingo-after-login',location.hash.slice(1))}catch(e){}
   try{await api.signIn()}catch(e){toast('Connexion impossible.')}
 }
-function loginSheet(){
-  $('#sheet').innerHTML=`<h3>Connexion</h3><button type="button" class="gbtn" id="gg">${GLOGO}Continuer avec Google</button><div class="actions"><button type="button" class="link" id="cl">Fermer</button></div>`;
-  openSheet();$('#gg').onclick=signIn;
-}
 function accountSheet(){
   const md=user.user_metadata||{};
   $('#sheet').innerHTML=`<h3>${esc(md.full_name||md.name||'Mon compte')}</h3><p class="small" style="margin:0">${esc(user.email||'')}</p>
@@ -324,11 +331,11 @@ function accountSheet(){
   $('#so').onclick=async()=>{await api.signOut();
     // les bingos restent sur le compte : on les retire de cet appareil
     for(const k of Object.keys(localStorage))if(/^bingo-(admin-|player-|mine$|name$)/.test(k))ls.del(k);
-    closeSheet();location.hash='';route=null;onRoute()};
+    closeSheet();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()};
 }
 function drawAccount(){
   const b=$('#acct');if(!api.signIn){b.hidden=true;return}b.hidden=false;
-  if(!user){b.className='acct';b.innerHTML='Connexion';b.setAttribute('aria-label','Connexion');b.onclick=loginSheet;return}
+  if(!user){b.hidden=true;return}
   const md=user.user_metadata||{},nm=md.full_name||md.name||user.email||'?',pic=md.avatar_url||md.picture;
   b.className='av';b.setAttribute('aria-label','Mon compte');
   b.innerHTML=pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">`:esc(nm.trim()[0].toUpperCase());
@@ -346,6 +353,8 @@ function onRoute(){
     if(P.get('k'))ls.set('bingo-admin-'+id,P.get('k'));
     if(P.get('p')){const [pid,secret]=P.get('p').split('.');if(pid&&secret)ls.set('bingo-player-'+id,{pid,secret})}
     history.replaceState(null,'','#b='+id);}
+  if(!authReady){app.innerHTML='<div class="wrap"><p class="load">Chargement…</p></div>';return}
+  if(!user&&!api.demo){route=null;if(unwatch){unwatch();unwatch=null}setColor('');cur=null;players=[];closeSheet();return renderLanding()}
   const h=location.hash.slice(1);if(h===route)return;route=h;
   if(unwatch){unwatch();unwatch=null}setColor('');cur=null;players=[];closeSheet();window.scrollTo(0,0);
   const Q=params();
@@ -355,6 +364,13 @@ function onRoute(){
   renderHome();
 }
 
+const SAMPLE=[['Sortie longue',3,1],['10\u00a0000 pas',1,1],['Ménage cuisine',2,0],['Couché avant 23\u00a0h',2,1],['Séance fractionné',3,1],['Lire 30 min',1,0],['Sans écran le soir',2,0],['Vélo au travail',2,1],['Repas maison',1,0]];
+function renderLanding(){
+  app.innerHTML=`<div class="land"><div class="wrap"><div><h1>${esc(APP_NAME)}</h1><p class="lead">Des défis communs pour se motiver à plusieurs.</p><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button></div>
+   <div class="grid g3" aria-hidden="true" style="grid-template-columns:repeat(3,minmax(0,1fr))">${SAMPLE.map(([n,p,o],i)=>`<div class="cell${o?' on':''}${[1,4,7].includes(i)?' ln':''}">${ptl(p)}<span class="tx">${esc(n)}</span></div>`).join('')}</div></div></div>
+  <div class="wrap"><div class="steps"><div><b>1</b>Crée une grille de défis</div><div><b>2</b>Invite tes amis</div><div><b>3</b>Coche tes cases, grimpe au classement</div></div></div>`;
+  $('#lg').onclick=signIn;fit(app.querySelector('.grid'));
+}
 function renderHome(){
   const m=Object.entries(mine()).sort((a,b)=>(b[1].seen||0)-(a[1].seen||0));
   const cards=m.map(([id,b])=>`<a class="card" href="#b=${esc(id)}" style="border-left:8px solid ${COL[colKey(b.color)]}"><h3>${esc(b.title)}</h3> <div class="small">Fin le ${esc(fmtD(b.end))} · <b style="color:var(--redk)">${esc(status(b))}</b></div></a>`).join('');
@@ -569,9 +585,10 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 window.addEventListener('hashchange',onRoute);
 drawAccount();
-if(api.onAuth)api.onAuth((u,ev)=>{const was=user?.id;user=u;drawAccount();
-  if(u&&ev==='SIGNED_IN'){let back=null;try{back=sessionStorage.getItem('bingo-after-login');sessionStorage.removeItem('bingo-after-login')}catch(e){}if(back&&!location.hash.slice(1)){location.hash=back}}
-  if(u&&u.id!==was)syncAccount();else if(!u&&was&&cur)renderBingo()});
+if(api.onAuth)api.onAuth((u,ev)=>{const was=user?.id,first=!authReady;user=u;authReady=true;drawAccount();
+  if(u){let back=null;try{back=sessionStorage.getItem('bingo-after-login');sessionStorage.removeItem('bingo-after-login')}catch(e){}if(back&&!location.hash.slice(1))history.replaceState(null,'','#'+back)}
+  if(first||u?.id!==was){route=null;onRoute()}
+  if(u&&u.id!==was)syncAccount()});
 onRoute();
 }
 </script>

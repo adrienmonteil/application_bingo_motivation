@@ -2,7 +2,7 @@
 
 Site pour créer des bingos de défis entre amis : grille commune (3×3 à 6×6), points par case,
 bonus de lignes et de grille complète, dates de début et de fin, gagnants et perdants avec
-récompense ou gage, classement en direct. Compte Google facultatif : un pseudo et un lien suffisent pour jouer.
+récompense ou gage, classement en direct. Connexion obligatoire avec un compte Google.
 
 ## Fonctionnement
 
@@ -11,7 +11,7 @@ récompense ou gage, classement en direct. Compte Google facultatif : un pseudo 
   **mode démo** : les données restent dans le navigateur.
 - Le créateur reçoit un **lien organisateur** (modifier, supprimer, retirer un joueur).
   Chaque joueur a un **lien perso** pour retrouver sa grille sur un autre appareil.
-- Avec un **compte** (connexion Google via Supabase Auth), ses bingos (hôte et joueur) suivent
+- Chaque joueur se connecte avec Google (Supabase Auth) : ses bingos (hôte et joueur) suivent
   sur tous ses appareils, sans liens secrets. À la première connexion, les bingos déjà présents
   sur l'appareil sont rattachés au compte.
 

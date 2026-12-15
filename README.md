@@ -1,4 +1,4 @@
-# SquadGrid
+# Squadingo
 
 Site pour créer des bingos de défis entre amis : grille commune (3×3 à 6×6), points par case,
 bonus de lignes et de grille complète, dates de début et de fin, gagnants et perdants avec

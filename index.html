@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SquadGrid</title>
+<title>Squadingo</title>
 <meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SquadGrid">
+<meta name="apple-mobile-web-app-title" content="Squadingo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="claude:search" content="SquadGrid, application pour créer des bingos entre amis et se motiver mutuellement : une grille commune de défis de 3×3 à 6×6, des points par case, des bonus de ligne et de grille complète, des dates de début et de fin, des gagnants et des perdants avec récompense ou gage. Chacun coche ses cases avec un commentaire et le classement se met à jour en direct. Style arcade sombre ou clair, cases validées qui s'allument en couleur.">
+<meta name="claude:search" content="Squadingo, application pour créer des bingos entre amis et se motiver mutuellement : une grille commune de défis de 3×3 à 6×6, des points par case, des bonus de ligne et de grille complète, des dates de début et de fin, des gagnants et des perdants avec récompense ou gage. Chacun coche ses cases avec un commentaire et le classement se met à jour en direct. Style arcade sombre ou clair, cases validées qui s'allument en couleur.">
 <meta name="description" content="Créez un bingo de défis entre amis, partagez le lien, suivez le classement en direct.">
 <link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{const t=localStorage.getItem('sg-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -224,7 +224,7 @@ footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
 </style>
 <script src="vendor/supabase.js"></script>
 </head><body>
-<header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span id="appname">SquadGrid</span></a><span class="sp"></span><button type="button" id="acct" class="acct" hidden>Connexion</button></div></header>
+<header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span id="appname">Squadingo</span></a><span class="sp"></span><button type="button" id="acct" class="acct" hidden>Connexion</button></div></header>
 <div id="demo" class="demo" hidden>Mode démo</div>
 <main id="app"><div class="wrap"><p class="load">Chargement…</p></div></main>
 <div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
@@ -232,7 +232,7 @@ footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
 <script>
 {
 // ---------- Nom de l'application (à changer ici uniquement) ----------
-const APP_NAME='SquadGrid';
+const APP_NAME='Squadingo';
 document.title=APP_NAME;document.getElementById('appname').textContent=APP_NAME;
 // ---------- Configuration (à remplir avec ton projet Supabase) ----------
 const SUPABASE_URL='https://erfxhigzzbwejjihsopj.supabase.co';

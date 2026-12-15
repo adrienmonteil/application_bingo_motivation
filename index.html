@@ -176,6 +176,17 @@ button.danger,.danger{color:light-dark(#b91c1c,#ff8a80)}
 button.dz{background:light-dark(#b91c1c,#ef4444);color:#fff}
 .foot{padding:30px 0 36px;text-align:center;font-size:13px}
 .foot a{color:var(--mut);text-decoration:none}.foot a:hover{text-decoration:underline}
+.foot a.hl{color:var(--ink);font-weight:700}.foot .dot,.lfoot .dot{color:var(--mut);margin:0 8px}
+.kind{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:12px}
+.kind button{flex:1;border:0;min-height:40px;font-size:15px;background:transparent;color:var(--ink)}
+.kind button.on{background:light-dark(var(--card),#343e4f);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#ctm{margin-bottom:12px}
+button.full{width:100%;min-height:52px;font-size:17px;background:var(--red);color:var(--on)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.sent{display:grid;justify-items:center;padding-top:18vh;text-align:center}
+.sent h1{margin:16px 0 22px}
+.ok{width:84px;height:84px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center;box-shadow:0 0 30px -6px var(--red)}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:12px;font-weight:800;text-decoration:none;border:2px solid currentColor}
 .gisbox{width:100%;max-width:400px;min-height:44px;color-scheme:normal}
 .lfoot .legal{display:inline-block;margin-top:16px;font-size:13px;color:var(--mut);text-decoration:none}
 .form{display:grid;gap:18px}
@@ -250,7 +261,9 @@ const plural=(n,w)=>n+' '+w+(Math.abs(n)>1?'s':'');
 const COL={vert:'#22c55e',bleu:'#3b82f6',rouge:'#ef4444',violet:'#8b5cf6',dore:'#d9a63c'};
 let popCell=-1;
 const colKey=c=>c==='jaune'?'dore':COL[c]?c:'vert';
-const CONTACT='https://github.com/adrienmonteil/application_bingo_motivation/issues';
+// Formulaire de contact : clé d'accès Web3Forms (gratuite, à créer sur web3forms.com avec ton adresse mail).
+// Les messages arrivent dans cette boîte mail. Vide : « Contact bientôt disponible. » à l'envoi.
+const CONTACT_KEY='';
 // Préférences d'affichage (gardées sur l'appareil et, si connecté, sur le compte)
 const pref={get theme(){return localStorage.getItem('sg-theme')||'auto'},get color(){return 'vert'}};
 const setColor=c=>{c=colKey(c||pref.color);const r=document.documentElement;if(c==='vert')delete r.dataset.c;else r.dataset.c=c;};
@@ -426,7 +439,7 @@ const avInner=()=>{const md=user?.user_metadata||{},pic=md.avatar_url||md.pictur
 const avatar=()=>`<span class="av">${avInner()}</span>`;
 function wipeLocal(){for(const k of Object.keys(localStorage))if(/^bingo-(admin-|player-|mine$|name$)/.test(k))ls.del(k);profile={}}
 async function signOut(){await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
-const legalLink='<footer class="foot"><a href="#infos">Mentions légales et confidentialité</a></footer>';
+const legalLink='<footer class="foot"><a href="#contact" class="hl">Contact</a><span class="dot">·</span><a href="#infos">Mentions légales et confidentialité</a></footer>';
 function renderAccount(){
   const md=user?.user_metadata||{};
   const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${pref[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -463,20 +476,46 @@ function deleteSheet(){
   $('#dz').onclick=async()=>{$('#dz').disabled=true;try{await api.deleteAccount();closeSheet();await signOut();toast('Compte supprimé.')}catch(e){$('#dz').disabled=false;toast('Suppression impossible.')}};
 }
 function renderInfos(){
-  const ct=CONTACT.startsWith('http')?`<a href="${esc(CONTACT)}" target="_blank" rel="noopener">${CONTACT.includes('github.com')?'sur GitHub':esc(CONTACT)}</a>`:`<a href="mailto:${esc(CONTACT)}">${esc(CONTACT)}</a>`;
+  const ct='<a href="#contact">page Contact</a>';
   app.innerHTML=`<div class="wrap pg"><h1>Mentions légales et confidentialité</h1>
   <h2>Éditeur</h2><p>${esc(APP_NAME)} est un site personnel, gratuit et non commercial, édité par un particulier. Contact : ${ct}.</p>
   <h2>Hébergement</h2><p>Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br>Données : Supabase Pte. Ltd., Singapour (supabase.com).</p>
   <h2>Données personnelles</h2>
-  <h3>Ce qui est enregistré</h3><ul><li>Ton compte Google : nom, adresse e-mail et photo, pour te connecter.</li><li>Ce que tu saisis : pseudo, bingos, cases validées et commentaires.</li></ul>
+  <h3>Ce qui est enregistré</h3><ul><li>Ton compte Google : nom, adresse e-mail et photo, pour te connecter.</li><li>Ce que tu saisis : pseudo, bingos, cases validées et commentaires.</li><li>Les messages envoyés depuis la page Contact, avec ton e-mail pour te répondre.</li></ul>
   <h3>Qui les voit</h3><p>Les joueurs d'un bingo voient ton pseudo, tes cases et tes commentaires dans ce bingo. Ton nom, ton e-mail et ta photo ne sont montrés à personne.</p>
   <h3>Pourquoi</h3><p>Uniquement pour faire fonctionner le jeu (exécution du service). Pas de publicité, pas de revente, pas de mesure d'audience.</p>
   <h3>Combien de temps</h3><p>Tant que ton compte existe. Un bingo supprimé par son hôte est effacé avec ses données.</p>
   <h3>Sur ton appareil</h3><p>Le navigateur garde ta session et tes préférences (stockage local). Aucun cookie publicitaire ni traceur.</p>
-  <h3>Prestataires</h3><p>Supabase (base de données et connexion), Google (connexion), GitHub (hébergement des pages).</p>
+  <h3>Prestataires</h3><p>Supabase (base de données et connexion), Google (connexion), GitHub (hébergement des pages), Web3Forms (transmission des messages de contact par e-mail).</p>
   <h3>Tes droits</h3><p>Accès, rectification, effacement et portabilité. Dans Mon compte : télécharger tes données, modifier ton pseudo, supprimer ton compte (effacement immédiat). Pour le reste : ${ct}. Tu peux aussi saisir la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
-  <p class="small">Mis à jour le 14 décembre 2026.</p>
+  <p class="small">Mis à jour le 15 décembre 2026.</p>
   <p><a href="#">Retour</a></p></div>`;
+}
+const CONTACT_KINDS={Bug:'Ce qui s\'est passé',Idée:'Ton idée',Autre:'Ton message'};
+function renderContact(){
+  let kind='Bug';
+  app.innerHTML=`<div class="wrap pg"><h1>Contact</h1><form id="ctf" novalidate>
+   <div class="kind" role="radiogroup" aria-label="Type de message">${Object.keys(CONTACT_KINDS).map(k=>`<button type="button" role="radio" data-v="${k}" aria-checked="${k===kind}" class="${k===kind?'on':''}">${k}</button>`).join('')}</div>
+   <textarea id="ctm" rows="7" maxlength="2000" placeholder="${esc(CONTACT_KINDS[kind])}" aria-label="Message"></textarea>
+   <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <button class="red full" type="submit" id="cts">Envoyer</button></form></div>`;
+  const ta=$('#ctm'),btn=$('#cts');
+  $('.kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=b.dataset.v;ta.placeholder=CONTACT_KINDS[kind];
+    $('.kind').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)})};
+  ta.oninput=()=>ta.classList.remove('bad');
+  $('#ctf').onsubmit=async e=>{e.preventDefault();const m=ta.value.trim();
+    if(!m){ta.classList.add('bad');ta.focus();return}
+    if($('#ctf .hp').checked)return;
+    if(!CONTACT_KEY)return toast('Contact bientôt disponible.');
+    btn.disabled=true;btn.textContent='Envoi…';
+    const md=user?.user_metadata||{};
+    const body={access_key:CONTACT_KEY,subject:APP_NAME+' · '+kind,from_name:(user?lastName():'')||md.full_name||'Visiteur',type:kind,message:m};
+    if(user?.email)body.email=user.email;
+    if(kind==='Bug')body.appareil=navigator.userAgent;
+    try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+      const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false)throw new Error(j.message||r.status);
+      app.innerHTML=`<div class="wrap pg sent"><div class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>Merci !</h1><a class="btn ghost" href="#">Retour</a></div>`;
+    }catch(err){btn.disabled=false;btn.textContent='Envoyer';toast('Envoi impossible. Réessaie.')}};
 }
 function drawAccount(){
   const b=$('#acct');if(!api.signIn){b.hidden=true;return}b.hidden=false;
@@ -498,11 +537,12 @@ function onRoute(){
     history.replaceState(null,'','#b='+id);}
   if(!authReady){app.innerHTML='<div class="wrap"><p class="load">Chargement…</p></div>';return}
   const h=location.hash.slice(1);
-  if(!user&&!api.demo&&h!=='infos'){route=null;if(unwatch){unwatch();unwatch=null}setColor('vert');cur=null;players=[];closeSheet();return renderLanding()}
+  if(!user&&!api.demo&&h!=='infos'&&h!=='contact'){route=null;if(unwatch){unwatch();unwatch=null}setColor('vert');cur=null;players=[];closeSheet();return renderLanding()}
   if(h===route)return;route=h;
   if(unwatch){unwatch();unwatch=null}cur=null;setColor();players=[];closeSheet();window.scrollTo(0,0);
   const Q=params();
   if(h==='infos')return renderInfos();
+  if(h==='contact')return renderContact();
   if(h==='compte')return user?renderAccount():(location.hash='');
   if(h==='nouveau')return renderEditor(null);
   if(Q.get('b')&&Q.has('modifier'))return openBingo(Q.get('b'),true);
@@ -514,7 +554,7 @@ const SAMPLE=[["Soirée","vert",[["Rentrer avant 2h",3,1],["Y aller en métro",2
 function renderLanding(){
   document.body.classList.add('landing');
   app.innerHTML=`<div class="land"><div class="wall" aria-hidden="true">${SAMPLE.map(([t,c,cs])=>`<div class="lcard" data-c="${c}"><h4>${esc(t)}</h4><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cs.map(([n,p,o])=>`<div class="cell${o?' on':''}">${ptl(p)}<span class="tx">${esc(n)}</span></div>`).join('')}</div></div>`).join('')}</div>
-   <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#infos">Mentions légales et confidentialité</a></div></div>`;
+   <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#contact">Contact</a><span class="legal dot">·</span><a class="legal" href="#infos">Mentions légales et confidentialité</a></div></div>`;
   $('#lg').onclick=signIn;fit(app);googleButton($('#lg'));
 }
 const codeOf=id=>id.slice(0,6).toUpperCase();

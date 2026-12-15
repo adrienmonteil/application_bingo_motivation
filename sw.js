@@ -1,6 +1,6 @@
 // Service worker : rend le site installable et utilisable hors ligne (coque seulement).
 // Réseau d'abord (toujours la dernière version), cache en secours. Supabase n'est jamais mis en cache.
-const CACHE = 'squadgrid-v3';
+const CACHE = 'squadgrid-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/supabase.js',
   './fonts/space-grotesk-latin.woff2', './fonts/archivo-900-latin.woff2', './icons/icon-192.png', './icons/icon-512.png'];
 

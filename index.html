@@ -41,7 +41,7 @@ textarea{resize:vertical}
 input.bad,textarea.bad{border-color:var(--red)}
 label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
-.top{background:var(--g);background-size:100% var(--gh,100%);color:var(--on)}
+.top{--red:#22c55e;--l:#9df0b9;--d:#15803d;--on:#04140a;--g:linear-gradient(135deg,var(--l) 0%,var(--red) 45%,var(--d) 70%,color-mix(in srgb,var(--l) 70%,var(--red)) 100%);background:var(--g);background-size:100% var(--gh,100%);color:var(--on)}
 .hero,.bar{background-size:100% var(--gh,100%)!important;background-position:0 calc(-1 * var(--th,0px))!important}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap}
 .brand{font:900 21px/1 'Archivo','Space Grotesk',system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:9px}
@@ -99,7 +99,7 @@ h3{margin:0}
 .cols>div:has(>.panel[hidden]){display:none}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 .grid{display:grid;gap:6px;max-width:576px}
-.cell{position:relative;aspect-ratio:1;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 4px 17px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
+.cell{position:relative;aspect-ratio:1;background:light-dark(var(--card),#2a3342);color:var(--ink);border:1.5px solid light-dark(var(--line),#2f3949);border-radius:10px;padding:6px 4px 17px;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:13px;line-height:1.15;overflow:hidden;overflow-wrap:break-word}
 .cell .tx{display:block;width:100%;max-height:100%;overflow:hidden;overflow-wrap:anywhere}
 @media(max-width:700px){.cell{font-size:12px;padding:3px 2px 14px;border-radius:6px}.cell .pv{font-size:10px;bottom:2px;right:4px}.grid,.bal{gap:3px}.bal{--tc:30px}.bal .tot{min-width:26px;height:26px;font-size:12px}.bal .corner .tot{min-width:30px;font-size:10px;height:20px}.grid{padding:3px;border-radius:10px}fieldset{padding:12px 10px}.wrap{padding:0 12px}}
 @media(min-width:701px){.g3 .cell{font-size:16px}.g4 .cell{font-size:14px}.g6 .cell{font-size:12px}}
@@ -121,18 +121,15 @@ h3{margin:0}
 .bal .cell{border:2px solid var(--line)}
 .bal .corner{display:grid;gap:3px;align-content:center;justify-items:center}.bal .corner .tot{height:24px;font-size:12px;min-width:38px;white-space:nowrap}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
-.board{display:grid;gap:10px}
-.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
-.row.me{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
-.row.win{background:light-dark(#fff3c4,#3a2f10)}
-.row.lose{background:var(--soft)}
-.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;background:var(--yel);color:#1d1410}
-.tag.l{background:var(--ink);color:var(--bg)}.tag.h{background:var(--g);color:var(--on)}
-.rk{font-weight:900;font-size:22px;color:var(--redk);text-align:center}
-.nm{font-weight:800}
-.sc{font-weight:900;font-size:28px;line-height:1;text-align:right}
+.board{display:grid}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font-weight:600;text-align:left;min-height:52px;width:100%}
+.row:hover{background:var(--soft)}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc{font-size:24px;font-weight:700;line-height:1;text-align:right;white-space:nowrap}
 .sc small{font-size:13px;font-weight:600;color:var(--mut)}
-.mini{display:grid;gap:2px;width:48px;margin-top:6px}
+.row.me .sc{color:var(--redk)}
+.sep{border-top:2px solid var(--red);margin:-1px 0 0}.sep.l{border-top:2px dashed var(--mut);margin:0}
+.mini{display:grid;gap:2px;width:34px}
 .mini b{aspect-ratio:1;background:var(--line);border-radius:2px}.mini b.on{background:var(--red)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .card{display:block;text-decoration:none;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .15s}
@@ -151,6 +148,11 @@ h3{margin:0}
 .start .eg b{aspect-ratio:1;border-radius:9px;background:var(--soft);border:1.5px solid var(--line)}
 .start .eg b:nth-child(n+3):nth-child(-n+5){background:var(--g);border-color:transparent;box-shadow:0 0 18px -4px var(--red)}
 .start button{min-height:52px;padding:0 28px;font-size:17px}
+#hc,#hj{background:var(--red);color:var(--on)}.hhead h1{white-space:nowrap}.hhead .actions{flex-wrap:nowrap;gap:8px}.hhead button{padding:0 14px}#hj{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.start .actions{justify-content:center}
+input.code{font-size:28px;font-weight:700;letter-spacing:.3em;text-align:center;text-transform:uppercase;min-height:56px}
+.codebox{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 16px}
+.codebox b{font-size:28px;letter-spacing:.3em}
 .pg{max-width:640px;padding-top:24px;padding-bottom:20px}
 .pg h1{margin-bottom:20px}
 .pg h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:28px 0 10px;font-weight:700}
@@ -260,7 +262,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTime
 function setPref(k,v,sync=true){try{localStorage.setItem('sg-'+k,v)}catch(e){}if(k==='theme')applyTheme(v);if(k==='color'&&!cur)setColor(v);if(sync&&user&&api.saveProfile)api.saveProfile({[k]:v}).catch(()=>{})}
 // Le bandeau du haut et celui de la page forment un seul dégradé
 function joinGrad(){const r=document.documentElement.style,t=document.querySelector('.top'),b=app.querySelector(':scope>.bar,:scope>.hero');
-  if(!b||t.offsetParent===null){r.removeProperty('--gh');r.removeProperty('--th');return}
+  if(!b||t.offsetParent===null||document.documentElement.dataset.c){r.removeProperty('--gh');r.removeProperty('--th');return}
   r.setProperty('--th',t.offsetHeight+'px');r.setProperty('--gh',(t.offsetHeight+b.offsetHeight)+'px')}
 // Réduit le texte d'une case jusqu'à ce qu'il tienne dans le carré
 function fit(root=document){
@@ -284,6 +286,7 @@ function makeSupabase(){
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce'}});
   const ok=({data,error})=>{if(error)throw error;return data};
   return{demo:false,
+    async findCode(c){return ok(await sb.from('bingo_games').select('id').like('id',c+'%').limit(2)).map(r=>r.id)},
     async getBingo(id){const r=ok(await sb.from('bingo_games').select('id,config,created_at').eq('id',id).maybeSingle());return r?{id:r.id,...r.config}:null},
     async players(id){return ok(await sb.from('bingo_players').select('id,name,ticks,created_at').eq('bingo_id',id).order('created_at'))},
     async create(cfg){return ok(await sb.rpc('bingo_create',{p_config:cfg}))},
@@ -319,6 +322,7 @@ function makeLocal(){
   window.addEventListener('storage',e=>{if(e.key===K)fire()});
   const need=(c,m)=>{if(!c)throw new Error(m)};
   return{demo:true,
+    async findCode(c){return Object.keys(load().bingos).filter(id=>id.startsWith(c)).slice(0,2)},
     async getBingo(id){const b=load().bingos[id];return b?{id,...b.config}:null},
     async players(id){return Object.values(load().players).filter(p=>p.bingo_id===id).sort((a,b)=>a.created_at-b.created_at)},
     async create(cfg){const d=load(),id=rid(12),key=rid(32);d.bingos[id]={config:cfg};d.keys[id]=key;save(d);return{id,key}},
@@ -377,7 +381,9 @@ const forget=id=>{const m=mine();delete m[id];ls.set('bingo-mine',m)};
 const adminKey=id=>ls.get('bingo-admin-'+id);
 const myPlayer=id=>ls.get('bingo-player-'+id);
 let profile={};
-const lastName=()=>profile.pseudo||ls.get('bingo-name')||(user?.user_metadata?.given_name||user?.user_metadata?.full_name||user?.user_metadata?.name||'').slice(0,30);
+const firstName=()=>{const md=user?.user_metadata||{};return(md.given_name||String(md.full_name||md.name||'').trim().split(/\s+/)[0]||'').slice(0,30)};
+// un pseudo égal au nom complet Google n'a jamais été choisi : on lui préfère le prénom
+const lastName=()=>{const md=user?.user_metadata||{},full=String(md.full_name||md.name||'').trim();for(const v of[profile.pseudo,ls.get('bingo-name')])if(v&&v!==full)return v;return firstName()};
 async function loadProfile(){if(!api.profile)return;try{const p=await api.profile();if(!p)return;profile=p;
   if(p.theme&&p.theme!==pref.theme)setPref('theme',p.theme,false);if(p.color&&p.color!==pref.color){setPref('color',p.color,false)}}catch(e){}}
 
@@ -518,13 +524,21 @@ function renderLanding(){
    <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#infos">Mentions légales et confidentialité</a></div></div>`;
   $('#lg').onclick=signIn;fit(app);googleButton($('#lg'));
 }
+const codeOf=id=>id.slice(0,6).toUpperCase();
+function codeSheet(){
+  $('#sheet').innerHTML=`<h3>Rejoindre un bingo</h3><form id="cf" class="actions" novalidate style="flex-wrap:nowrap"><input id="cc" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Code du bingo"><button class="red" type="submit">OK</button></form><div class="actions"><button type="button" class="link" id="cl">Fermer</button></div>`;
+  openSheet();$('#cc').focus();
+  $('#cc').oninput=e=>{const v=e.target.value,m=v.match(/[#&]b=([a-z0-9]+)/i);e.target.value=(m?m[1].slice(0,6):v).replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6)};
+  $('#cf').onsubmit=async e=>{e.preventDefault();const c=$('#cc').value.toLowerCase();if(c.length<6)return toast('Le code fait 6 caractères.');
+    try{const ids=await api.findCode(c);if(ids.length!==1)return toast(ids.length?'Code ambigu : utilise le lien.':'Aucun bingo avec ce code.');closeSheet();location.hash='b='+ids[0]}catch(err){toast('Recherche impossible.')}};
+}
 function renderHome(){
   const ord=b=>({'en cours':0,'avant':1,'fini':2})[phase(b)];
   const m=Object.entries(mine()).filter(([,b])=>b.title&&b.end).sort(([,a],[,b])=>ord(a)-ord(b)||(ord(a)===2?b.end.localeCompare(a.end):a.end.localeCompare(b.end)));
-  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><button class="red" id="hc" type="button">Créer un bingo</button></div>${legalLink}`;$('#hc').onclick=()=>location.hash='nouveau';return}
-  app.innerHTML=`<div class="wrap"><div class="hhead"><h1>Mes bingos</h1><button class="red" id="hc" type="button">Créer</button></div>
+  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><div class="actions"><button id="hc" type="button">Créer un bingo</button><button id="hj" type="button">Rejoindre</button></div></div>${legalLink}`;$('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;return}
+  app.innerHTML=`<div class="wrap"><div class="hhead"><h1>Mes bingos</h1><div class="actions"><button id="hj" type="button">Rejoindre</button><button id="hc" type="button">Créer</button></div></div>
    <div class="cards">${m.map(([id,b])=>`<a class="card${phase(b)==='fini'?' done':''}" href="#b=${esc(id)}" data-c="${colKey(b.color)}" data-id="${esc(id)}"><h3><span>${esc(b.title)}</span><span class="chip">${esc(status(b))}</span></h3><div class="cb"><div class="mini" aria-hidden="true"></div><div class="ci"></div></div></a>`).join('')}</div></div>${legalLink}`;
-  $('#hc').onclick=()=>location.hash='nouveau';
+  $('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;
   // rang et progression de chaque bingo, chargés à la suite
   for(const card of app.querySelectorAll('.card')){const id=card.dataset.id;
     Promise.all([api.getBingo(id),api.players(id)]).then(([b,pl])=>{if(!b||!card.isConnected)return;
@@ -666,7 +680,8 @@ function renderBingo(){
   const s=mp?score(b,mp.ticks):null;
   const ranked=rankPlayers(b,players);
   const cells=b.cells.map((c,i)=>{const on=!!mp?.ticks?.[i];return `<button type="button" class="cell${on?' on':''}${on&&i===popCell?' pop':''}${s?.lnCells.has(i)?' ln':''}" data-i="${i}" aria-label="${esc(c.name)}, ${plural(c.pts,'point')}${on?', validée':''}">${ptl(c.pts)}<span class="tx">${esc(c.name)}</span></button>`}).join('');
-  const board=ranked.map(p=>`<div class="row${p.id===m?.pid?' me':''}${ph==='fini'&&p.win?' win':''}${ph==='fini'&&p.lose?' lose':''}"><div class="rk">${p.rank}</div><div><div class="nm">${esc(p.name||'Joueur')}${p.id===m?.pid?' (toi)':''}${p.id===b.host?'<span class="tag h">Hôte</span>':''}${p.win?`<span class="tag">${ph==='fini'?'Gagnant':'Dans les gagnants'}</span>`:''}${p.lose?`<span class="tag l">${ph==='fini'?'Perdant':'Zone gage'}</span>`:''}</div><div class="small">${p.s.count}/${n*n} cases · ${plural(p.s.pts,'pt')}${p.s.lines?` · ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' · grille complète':''}</div><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(i=>`<b class="${p.ticks?.[i]?'on':''}"></b>`).join('')}</div></div><div class="sc">${p.s.total}<small> pt${p.s.total>1?'s':''}</small>${admin&&p.id!==m?.pid?`<br><button type="button" class="link" data-kick="${esc(p.id)}" style="min-height:32px;font-size:13px">Retirer</button>`:''}</div></div>`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
+  const lastWin=ranked.reduce((k,p,i)=>p.win?i:k,-1),firstLose=ranked.findIndex(p=>p.lose);
+  const board=ranked.map((p,i)=>`${i&&i===firstLose?'<div class="sep l"></div>':''}<button type="button" class="row${p.id===m?.pid?' me':''}" data-p="${esc(p.id)}"><span class="mini" style="grid-template-columns:repeat(${n},1fr)">${[...Array(n*n).keys()].map(j=>`<b class="${p.ticks?.[j]?'on':''}"></b>`).join('')}</span><span class="nm">${esc(p.name||'Joueur')}</span><span class="sc">${p.s.total}<small> pt${p.s.total>1?'s':''}</small></span></button>${i===lastWin&&i<ranked.length-1?'<div class="sep w"></div>':''}`).join('')||'<p class="small">Personne n\'a encore rejoint ce bingo.</p>';
   const feed=players.flatMap(p=>Object.entries(p.ticks||{}).map(([i,t])=>({p,i,t}))).sort((a,c)=>(c.t.at||0)-(a.t.at||0)).slice(0,15)
     .map(({p,i,t})=>`<li><b>${esc(p.name)}</b> a validé « ${esc(b.cells[i]?.name)} » <span class="small">· ${esc(fmtT(t.at||0))}</span>${t.note?`<q>${esc(t.note)}</q>`:''}</li>`).join('');
   let result='';
@@ -692,8 +707,7 @@ function renderBingo(){
   if($('#perso'))$('#perso').onclick=persoSheet;
   if($('#mod'))$('#mod').onclick=()=>location.hash='b='+b.id+'&modifier';
   if($('#fixwl'))$('#fixwl').onclick=()=>location.hash='b='+b.id+'&modifier';
-  $('#bd').onclick=async e=>{const k=e.target.dataset.kick;if(!k)return;if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='Confirmer';return}
-    try{await api.kick(b.id,adminKey(b.id),k);players=players.filter(p=>p.id!==k);renderBingo()}catch(err){toast('Impossible de retirer ce joueur.')}};
+  $('#bd').onclick=e=>{const r=e.target.closest('[data-p]');if(r)playerSheet(r.dataset.p)};
   const jf=$('#jf');if(jf)jf.onsubmit=async e=>{e.preventDefault();const name=$('#jn').value.trim();if(!name)return toast('Indique ton pseudo.');
     if(players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast('Ce pseudo est déjà pris dans ce bingo.');
     ls.set('bingo-name',name);
@@ -717,6 +731,7 @@ function shareSheet(created){
   const b=cur;if(!b)return;const link=base()+'#b='+b.id,k=adminKey(b.id);
   $('#sheet').innerHTML=`<h3>${created?'Bingo créé !':'Inviter des amis'}</h3>
   
+  <div><label>Code</label><div class="codebox"><b>${codeOf(b.id)}</b><button type="button" data-copy="co">Copier</button><input id="co" value="${codeOf(b.id)}" hidden></div></div>
   ${copyRow("Lien d'invitation",link,'lk')}
   ${k&&!user?copyRow("Lien hôte (privé : permet de modifier la partie)",link+'&k='+k,'ak'):''}
   <div class="actions"><button type="button" class="red" id="cl">C'est noté</button></div>`;
@@ -726,6 +741,14 @@ function persoSheet(){
   const m=me();if(!m)return;const link=base()+'#b='+cur.id+'&p='+m.pid+'.'+m.secret;
   $('#sheet').innerHTML=`<h3>Ton lien</h3>${copyRow('Pour jouer sur un autre appareil (privé)',link,'pl')}<div class="actions"><button type="button" class="red" id="cl">Fermer</button></div>`;
   openSheet();wireCopy();
+}
+function playerSheet(pid){
+  const b=cur,r=rankPlayers(b,players),p=r.find(x=>x.id===pid);if(!p)return;const admin=!!adminKey(b.id),mine=p.id===me()?.pid;
+  $('#sheet').innerHTML=`<span class="small">${p.rank}${p.rank===1?'er':'e'} sur ${r.length}${p.id===b.host?' · hôte':''}</span><h3>${esc(p.name)}</h3>
+   <p style="margin:0">${plural(p.s.pts,'pt')} de cases${p.s.lines?` + ${plural(p.s.lines,'ligne')}`:''}${p.s.full?' + grille complète':''} = <b>${plural(p.s.total,'pt')}</b></p>
+   <div class="actions">${admin&&!mine?'<button type="button" class="link danger" id="kk">Retirer du bingo</button>':''}<button type="button" class="link" id="cl">Fermer</button></div>`;
+  openSheet();const kk=$('#kk');if(kk)kk.onclick=async()=>{if(kk.dataset.ok!=='1'){kk.dataset.ok='1';kk.textContent='Confirmer le retrait';return}
+    try{await api.kick(b.id,adminKey(b.id),pid);players=players.filter(x=>x.id!==pid);closeSheet();renderBingo()}catch(err){toast('Impossible de retirer ce joueur.')}};
 }
 function openCell(i){
   const b=cur,c=b.cells[i],m=me(),mp=m&&players.find(p=>p.id===m.pid),t=mp?.ticks?.[i],ph=phase(b);

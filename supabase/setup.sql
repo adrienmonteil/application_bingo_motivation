@@ -1,4 +1,4 @@
--- SquadGrid : base de données Supabase
+-- Squadingo : base de données Supabase
 -- Tout est préfixé « bingo_ » : peut s'installer dans un projet Supabase existant sans toucher au reste.
 -- À coller dans Supabase > SQL Editor > New query, puis « Run ». Peut être relancé sans risque (mise à jour).
 

@@ -41,7 +41,7 @@ textarea{resize:vertical}
 input.bad,textarea.bad{border-color:var(--red)}
 label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
-.top{background:var(--g);background-size:100% var(--gh,100%);color:var(--on)}
+.top{--red:#22c55e;--l:#9df0b9;--d:#15803d;--on:#04140a;--g:linear-gradient(135deg,var(--l) 0%,var(--red) 45%,var(--d) 70%,color-mix(in srgb,var(--l) 70%,var(--red)) 100%);background:var(--g);background-size:100% var(--gh,100%);color:var(--on)}
 .hero,.bar{background-size:100% var(--gh,100%)!important;background-position:0 calc(-1 * var(--th,0px))!important}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap}
 .brand{font:900 21px/1 'Archivo','Space Grotesk',system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:9px}
@@ -151,6 +151,11 @@ h3{margin:0}
 .start .eg b{aspect-ratio:1;border-radius:9px;background:var(--soft);border:1.5px solid var(--line)}
 .start .eg b:nth-child(n+3):nth-child(-n+5){background:var(--g);border-color:transparent;box-shadow:0 0 18px -4px var(--red)}
 .start button{min-height:52px;padding:0 28px;font-size:17px}
+#hc,#hj{background:var(--red);color:var(--on)}.hhead h1{white-space:nowrap}.hhead .actions{flex-wrap:nowrap;gap:8px}.hhead button{padding:0 14px}#hj{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.start .actions{justify-content:center}
+input.code{font-size:28px;font-weight:700;letter-spacing:.3em;text-align:center;text-transform:uppercase;min-height:56px}
+.codebox{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 16px}
+.codebox b{font-size:28px;letter-spacing:.3em}
 .pg{max-width:640px;padding-top:24px;padding-bottom:20px}
 .pg h1{margin-bottom:20px}
 .pg h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:28px 0 10px;font-weight:700}
@@ -260,7 +265,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTime
 function setPref(k,v,sync=true){try{localStorage.setItem('sg-'+k,v)}catch(e){}if(k==='theme')applyTheme(v);if(k==='color'&&!cur)setColor(v);if(sync&&user&&api.saveProfile)api.saveProfile({[k]:v}).catch(()=>{})}
 // Le bandeau du haut et celui de la page forment un seul dégradé
 function joinGrad(){const r=document.documentElement.style,t=document.querySelector('.top'),b=app.querySelector(':scope>.bar,:scope>.hero');
-  if(!b||t.offsetParent===null){r.removeProperty('--gh');r.removeProperty('--th');return}
+  if(!b||t.offsetParent===null||document.documentElement.dataset.c){r.removeProperty('--gh');r.removeProperty('--th');return}
   r.setProperty('--th',t.offsetHeight+'px');r.setProperty('--gh',(t.offsetHeight+b.offsetHeight)+'px')}
 // Réduit le texte d'une case jusqu'à ce qu'il tienne dans le carré
 function fit(root=document){
@@ -284,6 +289,7 @@ function makeSupabase(){
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce'}});
   const ok=({data,error})=>{if(error)throw error;return data};
   return{demo:false,
+    async findCode(c){return ok(await sb.from('bingo_games').select('id').like('id',c+'%').limit(2)).map(r=>r.id)},
     async getBingo(id){const r=ok(await sb.from('bingo_games').select('id,config,created_at').eq('id',id).maybeSingle());return r?{id:r.id,...r.config}:null},
     async players(id){return ok(await sb.from('bingo_players').select('id,name,ticks,created_at').eq('bingo_id',id).order('created_at'))},
     async create(cfg){return ok(await sb.rpc('bingo_create',{p_config:cfg}))},
@@ -319,6 +325,7 @@ function makeLocal(){
   window.addEventListener('storage',e=>{if(e.key===K)fire()});
   const need=(c,m)=>{if(!c)throw new Error(m)};
   return{demo:true,
+    async findCode(c){return Object.keys(load().bingos).filter(id=>id.startsWith(c)).slice(0,2)},
     async getBingo(id){const b=load().bingos[id];return b?{id,...b.config}:null},
     async players(id){return Object.values(load().players).filter(p=>p.bingo_id===id).sort((a,b)=>a.created_at-b.created_at)},
     async create(cfg){const d=load(),id=rid(12),key=rid(32);d.bingos[id]={config:cfg};d.keys[id]=key;save(d);return{id,key}},
@@ -377,7 +384,9 @@ const forget=id=>{const m=mine();delete m[id];ls.set('bingo-mine',m)};
 const adminKey=id=>ls.get('bingo-admin-'+id);
 const myPlayer=id=>ls.get('bingo-player-'+id);
 let profile={};
-const lastName=()=>profile.pseudo||ls.get('bingo-name')||(user?.user_metadata?.given_name||user?.user_metadata?.full_name||user?.user_metadata?.name||'').slice(0,30);
+const firstName=()=>{const md=user?.user_metadata||{};return(md.given_name||String(md.full_name||md.name||'').trim().split(/\s+/)[0]||'').slice(0,30)};
+// un pseudo égal au nom complet Google n'a jamais été choisi : on lui préfère le prénom
+const lastName=()=>{const md=user?.user_metadata||{},full=String(md.full_name||md.name||'').trim();for(const v of[profile.pseudo,ls.get('bingo-name')])if(v&&v!==full)return v;return firstName()};
 async function loadProfile(){if(!api.profile)return;try{const p=await api.profile();if(!p)return;profile=p;
   if(p.theme&&p.theme!==pref.theme)setPref('theme',p.theme,false);if(p.color&&p.color!==pref.color){setPref('color',p.color,false)}}catch(e){}}
 
@@ -518,13 +527,21 @@ function renderLanding(){
    <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#infos">Mentions légales et confidentialité</a></div></div>`;
   $('#lg').onclick=signIn;fit(app);googleButton($('#lg'));
 }
+const codeOf=id=>id.slice(0,6).toUpperCase();
+function codeSheet(){
+  $('#sheet').innerHTML=`<h3>Rejoindre un bingo</h3><form id="cf" class="actions" novalidate style="flex-wrap:nowrap"><input id="cc" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Code du bingo"><button class="red" type="submit">OK</button></form><div class="actions"><button type="button" class="link" id="cl">Fermer</button></div>`;
+  openSheet();$('#cc').focus();
+  $('#cc').oninput=e=>{const v=e.target.value,m=v.match(/[#&]b=([a-z0-9]+)/i);e.target.value=(m?m[1].slice(0,6):v).replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6)};
+  $('#cf').onsubmit=async e=>{e.preventDefault();const c=$('#cc').value.toLowerCase();if(c.length<6)return toast('Le code fait 6 caractères.');
+    try{const ids=await api.findCode(c);if(ids.length!==1)return toast(ids.length?'Code ambigu : utilise le lien.':'Aucun bingo avec ce code.');closeSheet();location.hash='b='+ids[0]}catch(err){toast('Recherche impossible.')}};
+}
 function renderHome(){
   const ord=b=>({'en cours':0,'avant':1,'fini':2})[phase(b)];
   const m=Object.entries(mine()).filter(([,b])=>b.title&&b.end).sort(([,a],[,b])=>ord(a)-ord(b)||(ord(a)===2?b.end.localeCompare(a.end):a.end.localeCompare(b.end)));
-  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><button class="red" id="hc" type="button">Créer un bingo</button></div>${legalLink}`;$('#hc').onclick=()=>location.hash='nouveau';return}
-  app.innerHTML=`<div class="wrap"><div class="hhead"><h1>Mes bingos</h1><button class="red" id="hc" type="button">Créer</button></div>
+  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><div class="actions"><button id="hc" type="button">Créer un bingo</button><button id="hj" type="button">Rejoindre</button></div></div>${legalLink}`;$('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;return}
+  app.innerHTML=`<div class="wrap"><div class="hhead"><h1>Mes bingos</h1><div class="actions"><button id="hj" type="button">Rejoindre</button><button id="hc" type="button">Créer</button></div></div>
    <div class="cards">${m.map(([id,b])=>`<a class="card${phase(b)==='fini'?' done':''}" href="#b=${esc(id)}" data-c="${colKey(b.color)}" data-id="${esc(id)}"><h3><span>${esc(b.title)}</span><span class="chip">${esc(status(b))}</span></h3><div class="cb"><div class="mini" aria-hidden="true"></div><div class="ci"></div></div></a>`).join('')}</div></div>${legalLink}`;
-  $('#hc').onclick=()=>location.hash='nouveau';
+  $('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;
   // rang et progression de chaque bingo, chargés à la suite
   for(const card of app.querySelectorAll('.card')){const id=card.dataset.id;
     Promise.all([api.getBingo(id),api.players(id)]).then(([b,pl])=>{if(!b||!card.isConnected)return;
@@ -717,6 +734,7 @@ function shareSheet(created){
   const b=cur;if(!b)return;const link=base()+'#b='+b.id,k=adminKey(b.id);
   $('#sheet').innerHTML=`<h3>${created?'Bingo créé !':'Inviter des amis'}</h3>
   
+  <div><label>Code</label><div class="codebox"><b>${codeOf(b.id)}</b><button type="button" data-copy="co">Copier</button><input id="co" value="${codeOf(b.id)}" hidden></div></div>
   ${copyRow("Lien d'invitation",link,'lk')}
   ${k&&!user?copyRow("Lien hôte (privé : permet de modifier la partie)",link+'&k='+k,'ak'):''}
   <div class="actions"><button type="button" class="red" id="cl">C'est noté</button></div>`;

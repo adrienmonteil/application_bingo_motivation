@@ -263,7 +263,7 @@ let popCell=-1;
 const colKey=c=>c==='jaune'?'dore':COL[c]?c:'vert';
 // Formulaire de contact : clé d'accès Web3Forms (gratuite, à créer sur web3forms.com avec ton adresse mail).
 // Les messages arrivent dans cette boîte mail. Vide : « Contact bientôt disponible. » à l'envoi.
-const CONTACT_KEY='';
+const CONTACT_KEY='5eca7d91-8e20-4378-afbc-395349c4bcfe';
 // Préférences d'affichage (gardées sur l'appareil et, si connecté, sur le compte)
 const pref={get theme(){return localStorage.getItem('sg-theme')||'auto'},get color(){return 'vert'}};
 const setColor=c=>{c=colKey(c||pref.color);const r=document.documentElement;if(c==='vert')delete r.dataset.c;else r.dataset.c=c;};

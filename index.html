@@ -453,7 +453,7 @@ const initial=()=>{const md=user?.user_metadata||{};return(md.full_name||md.name
 const avInner=()=>{const md=user?.user_metadata||{},pic=md.avatar_url||md.picture;return pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(initial())}'))">`:esc(initial())};
 const avatar=()=>`<span class="av">${avInner()}</span>`;
 function wipeLocal(){for(const k of Object.keys(localStorage))if(/^bingo-(admin-|player-|mine$|name$)/.test(k))ls.del(k);profile={}}
-async function signOut(){mutes=null;if(pushOk())await pushOff().catch(()=>{});await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
+async function signOut(){mutes=null;for(const k in bellOn)delete bellOn[k];if(pushOk())await pushOff().catch(()=>{});await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
 function renderAccount(){
   const md=user?.user_metadata||{};
   const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${pref[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -495,7 +495,7 @@ async function pushOff(){const s=await pushSub();if(!s)return;const e=s.endpoint
 // Reconnexion ou changement de compte : l'abonnement de cet appareil suit le compte connecté
 async function pushResync(){try{if(pushOk()&&Notification.permission==='granted'){const s=await pushSub();if(s)await api.pushSave(s.toJSON())}}catch(e){}}
 // Interrupteur du bandeau : activé = cet appareil est abonné et ce bingo n'est pas coupé
-let mutes=null;
+let mutes=null;const bellOn={}; // dernier état connu : l'interrupteur ne rebondit pas quand le bingo se redessine
 const loadMutes=async()=>{if(mutes)return mutes;try{mutes=new Set(await api.pushMutes())}catch(e){mutes=new Set()}return mutes};
 async function pushState(id){
   if(!pushOk()||Notification.permission!=='granted')return false;
@@ -504,12 +504,12 @@ async function pushState(id){
 }
 async function drawBell(){
   const t=$('#ntg'),b=cur;if(!t||!b)return;
-  const on=await pushState(b.id);if(cur!==b||!t.isConnected)return;
+  const on=await pushState(b.id);bellOn[b.id]=on;if(cur!==b||!t.isConnected)return;
   t.classList.toggle('on',on);t.setAttribute('aria-checked',on);t.parentElement.querySelector('.bell').innerHTML=on?BELL:BELLX;
   t.onclick=async()=>{if(t.disabled)return;
     if(!pushOk())return toast(isIOS()&&!standalone()?'Ajoute '+APP_NAME+' à l\'écran d\'accueil, puis ouvre-le depuis l\'icône.':'Notifications non disponibles sur ce navigateur.');
     if(Notification.permission==='denied')return toast('Notifications bloquées dans les réglages du navigateur.');
-    const want=!t.classList.contains('on');t.disabled=true;t.classList.toggle('on',want);
+    const want=!t.classList.contains('on');t.disabled=true;t.classList.toggle('on',want);bellOn[b.id]=want;
     try{if(want){if(!(await pushOn()))throw 0;await api.pushMute(b.id,false);mutes?.delete(b.id)}
       else{await api.pushMute(b.id,true);mutes?.add(b.id)}}
     catch(e){if(e!==0)toast('Réglage impossible.')}
@@ -784,7 +784,7 @@ function renderBingo(){
   setColor(b.color);
   app.innerHTML=`<div class="bar"><div class="wrap"><div><div class="bt"><h1>${esc(b.title)}</h1><span class="chip y">${esc(status(b))}</span></div>
   <p>Fin le ${esc(fmtD(b.end))}${stake.length?' · '+stake.join(' · '):''}</p></div>
-  <div class="bact"><div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div>${user&&(mp||admin)&&api.pushSave?`<div class="nrow"><label class="nl" for="ntg"><span class="bell">${BELLX}</span>Notifications</label><button type="button" class="tg" id="ntg" role="switch" aria-checked="false"></button></div>`:''}</div></div></div>
+  <div class="bact"><div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div>${user&&(mp||admin)&&api.pushSave?`<div class="nrow"><label class="nl" for="ntg"><span class="bell">${bellOn[b.id]?BELL:BELLX}</span>Notifications</label><button type="button" class="tg${bellOn[b.id]?' on':''}" id="ntg" role="switch" aria-checked="${!!bellOn[b.id]}"></button></div>`:''}</div></div></div>
   <div class="wrap"><section class="cols" style="padding-top:18px"><div>${result}${over}${join}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
   <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
   ${admin||mp?`<div class="wrap"><section class="actions">${admin?'<button type="button" class="link danger" id="del">Supprimer ce bingo</button>':'<button type="button" class="link danger" id="quit">Quitter ce bingo</button>'}</section></div>`:''}`;

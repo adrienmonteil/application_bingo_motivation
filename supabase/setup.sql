@@ -276,6 +276,19 @@ returns void language sql security definer set search_path = public as $$
   delete from bingo_push_subs where endpoint = p_endpoint and user_id = auth.uid()
 $$;
 
+-- Notifications coupées pour un bingo donné (par défaut, tous les bingos du compte notifient).
+create table if not exists public.bingo_push_mutes (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  bingo_id text not null references public.bingo_games(id) on delete cascade,
+  primary key (user_id, bingo_id)
+);
+alter table public.bingo_push_mutes enable row level security;
+revoke all on public.bingo_push_mutes from anon;
+grant select, insert, delete on public.bingo_push_mutes to authenticated;
+drop policy if exists "soi" on public.bingo_push_mutes;
+create policy "soi" on public.bingo_push_mutes for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 revoke all on function public.bingo_push_save(text, text, text) from public, anon;
 revoke all on function public.bingo_push_remove(text) from public, anon;
 grant execute on function public.bingo_push_save(text, text, text) to authenticated;
@@ -298,6 +311,7 @@ begin
                           where p.bingo_id = new.bingo_id and p.id <> new.id
                         union select a.user_id from bingo_admin_keys a where a.bingo_id = new.bingo_id)
       and s.user_id is distinct from (select user_id from bingo_player_keys where player_id = new.id)
+      and not exists (select 1 from bingo_push_mutes m where m.user_id = s.user_id and m.bingo_id = new.bingo_id)
   ) then return new; end if;
   perform net.http_post(
     url := 'https://erfxhigzzbwejjihsopj.supabase.co/functions/v1/bingo-push',

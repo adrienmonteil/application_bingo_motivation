@@ -67,6 +67,8 @@ Deno.serve(async (req) => {
   const { data: host } = await db.from("bingo_admin_keys").select("user_id").eq("bingo_id", p.bingo_id).maybeSingle();
   if (host?.user_id) users.add(host.user_id);
   if (me?.user_id) users.delete(me.user_id);
+  const { data: muted } = await db.from("bingo_push_mutes").select("user_id").eq("bingo_id", p.bingo_id);
+  (muted || []).forEach((m) => users.delete(m.user_id));
   if (!users.size) return json({ sent: 0 });
   const { data: subs } = await db.from("bingo_push_subs").select("endpoint,p256dh,auth").in("user_id", [...users]);
   if (!subs?.length) return json({ sent: 0 });

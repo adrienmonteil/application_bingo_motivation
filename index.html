@@ -175,6 +175,7 @@ button.row-btn:hover{background:var(--soft)}
 button.danger,.danger{color:light-dark(#b91c1c,#ff8a80)}
 button.dz{background:light-dark(#b91c1c,#ef4444);color:#fff}
 .foot{padding:30px 0 36px;text-align:center;font-size:13px}
+body.landing #foot,body.ct #foot{display:none}
 .foot a{color:var(--mut);text-decoration:none}.foot a:hover{text-decoration:underline}
 .foot a.hl{color:var(--ink);font-weight:700}.foot .dot,.lfoot .dot{color:var(--mut);margin:0 8px}
 .kind{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:12px}
@@ -227,6 +228,7 @@ footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
 <header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span id="appname">Squadingo</span></a><span class="sp"></span><button type="button" id="acct" class="acct" hidden>Connexion</button></div></header>
 <div id="demo" class="demo" hidden>Mode démo</div>
 <main id="app"><div class="wrap"><p class="load">Chargement…</p></div></main>
+<footer class="foot" id="foot"><a href="#contact" class="hl">Contact</a><span class="dot">·</span><a href="#infos">Mentions légales et confidentialité</a></footer>
 <div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="toast" hidden></div>
 <script>
@@ -439,7 +441,6 @@ const avInner=()=>{const md=user?.user_metadata||{},pic=md.avatar_url||md.pictur
 const avatar=()=>`<span class="av">${avInner()}</span>`;
 function wipeLocal(){for(const k of Object.keys(localStorage))if(/^bingo-(admin-|player-|mine$|name$)/.test(k))ls.del(k);profile={}}
 async function signOut(){await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
-const legalLink='<footer class="foot"><a href="#contact" class="hl">Contact</a><span class="dot">·</span><a href="#infos">Mentions légales et confidentialité</a></footer>';
 function renderAccount(){
   const md=user?.user_metadata||{};
   const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${pref[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -452,7 +453,7 @@ function renderAccount(){
 </div>
    <h2>Données</h2>
    <div class="lst"><button type="button" class="row-btn" id="dl">Télécharger mes données</button><button type="button" class="row-btn" id="so">Se déconnecter</button><button type="button" class="row-btn danger" id="da">Supprimer mon compte</button></div>
-  </div>${legalLink}`;
+  </div>`;
   const ps=$('#ps');
   const savePs=()=>{const v=ps.value.trim().slice(0,30);if(!v){ps.value=lastName();return}if(v===profile.pseudo)return;profile.pseudo=v;ls.set('bingo-name',v);api.saveProfile?.({pseudo:v}).then(()=>toast('Pseudo enregistré.')).catch(()=>toast('Pseudo gardé sur cet appareil.'))};
   ps.onchange=savePs;ps.onkeydown=e=>{if(e.key==='Enter')ps.blur()};
@@ -529,6 +530,7 @@ let unwatch=null,cur=null,players=[],route=null,draft=null,justCreated=null;
 function params(){return new URLSearchParams(location.hash.slice(1))}
 function onRoute(){
   document.body.classList.remove('landing');
+  document.body.classList.toggle('ct',location.hash.slice(1)==='contact');
   const P=params();
   // liens perso et admin : on les garde sur l'appareil puis on les retire de l'adresse
   if(P.get('b')&&(P.get('p')||P.get('k'))){const id=P.get('b');
@@ -568,9 +570,9 @@ function codeSheet(){
 function renderHome(){
   const ord=b=>({'en cours':0,'avant':1,'fini':2})[phase(b)];
   const m=Object.entries(mine()).filter(([,b])=>b.title&&b.end).sort(([,a],[,b])=>ord(a)-ord(b)||(ord(a)===2?b.end.localeCompare(a.end):a.end.localeCompare(b.end)));
-  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><div class="actions"><button id="hc" type="button">Créer un bingo</button><button id="hj" type="button">Rejoindre</button></div></div>${legalLink}`;$('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;return}
+  if(!m.length){app.innerHTML=`<div class="wrap start"><div class="eg" aria-hidden="true">${'<b></b>'.repeat(9)}</div><div class="actions"><button id="hc" type="button">Créer un bingo</button><button id="hj" type="button">Rejoindre</button></div></div>`;$('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;return}
   app.innerHTML=`<div class="wrap"><div class="hhead"><h1>Mes bingos</h1><div class="actions"><button id="hj" type="button">Rejoindre</button><button id="hc" type="button">Créer</button></div></div>
-   <div class="cards">${m.map(([id,b])=>`<a class="card${phase(b)==='fini'?' done':''}" href="#b=${esc(id)}" data-c="${colKey(b.color)}" data-id="${esc(id)}"><h3><span>${esc(b.title)}</span><span class="chip">${esc(status(b))}</span></h3><div class="cb"><div class="mini" aria-hidden="true"></div><div class="ci"></div></div></a>`).join('')}</div></div>${legalLink}`;
+   <div class="cards">${m.map(([id,b])=>`<a class="card${phase(b)==='fini'?' done':''}" href="#b=${esc(id)}" data-c="${colKey(b.color)}" data-id="${esc(id)}"><h3><span>${esc(b.title)}</span><span class="chip">${esc(status(b))}</span></h3><div class="cb"><div class="mini" aria-hidden="true"></div><div class="ci"></div></div></a>`).join('')}</div></div>`;
   $('#hc').onclick=()=>location.hash='nouveau';$('#hj').onclick=codeSheet;
   // rang et progression de chaque bingo, chargés à la suite
   for(const card of app.querySelectorAll('.card')){const id=card.dataset.id;

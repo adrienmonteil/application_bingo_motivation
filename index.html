@@ -83,8 +83,9 @@ body.landing .top{display:none}
 .bar .bt{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .bar h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:700;letter-spacing:.01em;text-transform:uppercase}
 .bar p{margin:4px 0 0;font-size:14px;opacity:.9}
-.bar .actions{gap:8px;flex-wrap:wrap}
-.nrow{flex-basis:100%;display:flex;align-items:center;gap:10px;margin-top:2px}@media(min-width:700px){.nrow{justify-content:flex-end}}
+.bar .actions{gap:8px}
+.bact{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.nrow{display:flex;align-items:center;gap:10px}
 .nl{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;margin:0;color:inherit;cursor:pointer}.nl .bell{display:flex}
 .bar .tg{width:46px;height:28px;min-height:0;border-radius:99px;border:2px solid currentColor;position:relative;background:transparent;padding:0;color:inherit}
 .tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:currentColor;transition:left .2s}
@@ -783,7 +784,7 @@ function renderBingo(){
   setColor(b.color);
   app.innerHTML=`<div class="bar"><div class="wrap"><div><div class="bt"><h1>${esc(b.title)}</h1><span class="chip y">${esc(status(b))}</span></div>
   <p>Fin le ${esc(fmtD(b.end))}${stake.length?' · '+stake.join(' · '):''}</p></div>
-  <div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}${user&&(mp||admin)&&api.pushSave?`<div class="nrow"><label class="nl" for="ntg"><span class="bell">${BELLX}</span>Notifications</label><button type="button" class="tg" id="ntg" role="switch" aria-checked="false"></button></div>`:''}</div></div></div>
+  <div class="bact"><div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div>${user&&(mp||admin)&&api.pushSave?`<div class="nrow"><label class="nl" for="ntg"><span class="bell">${BELLX}</span>Notifications</label><button type="button" class="tg" id="ntg" role="switch" aria-checked="false"></button></div>`:''}</div></div></div>
   <div class="wrap"><section class="cols" style="padding-top:18px"><div>${result}${over}${join}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
   <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
   ${admin||mp?`<div class="wrap"><section class="actions">${admin?'<button type="button" class="link danger" id="del">Supprimer ce bingo</button>':'<button type="button" class="link danger" id="quit">Quitter ce bingo</button>'}</section></div>`:''}`;

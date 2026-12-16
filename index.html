@@ -83,7 +83,12 @@ body.landing .top{display:none}
 .bar .bt{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .bar h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:700;letter-spacing:.01em;text-transform:uppercase}
 .bar p{margin:4px 0 0;font-size:14px;opacity:.9}
-.bar .actions{gap:8px}.bar button{min-height:40px;padding:0 14px;font-size:15px}
+.bar .actions{gap:8px;flex-wrap:wrap}
+.nrow{flex-basis:100%;display:flex;align-items:center;gap:10px;margin-top:2px}@media(min-width:700px){.nrow{justify-content:flex-end}}
+.nl{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;margin:0;color:inherit;cursor:pointer}.nl .bell{display:flex}
+.bar .tg{width:46px;height:28px;min-height:0;border-radius:99px;border:2px solid currentColor;position:relative;background:transparent;padding:0;color:inherit}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:currentColor;transition:left .2s}
+.bar .tg.on{background:currentColor}.tg.on::after{left:21px;background:var(--red)}.bar button{min-height:40px;padding:0 14px;font-size:15px}
 .sw{display:flex;gap:10px}.sw button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line)}
 .sw button.on{box-shadow:0 0 0 3px var(--ink)}
 .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -242,6 +247,8 @@ const SUPABASE_KEY='sb_publishable_OjV60HrRPozdhaTwCieGtA_uevOEtKi';
 // ID client OAuth Google (type « Application Web »). Rempli : Google affiche l'adresse du site
 // au lieu de celle de Supabase. Vide : connexion par redirection vers Supabase.
 const GOOGLE_CLIENT_ID='1014257836752-obmjs3t0jtdad1tsfq3rp5f2tdjg0tbk.apps.googleusercontent.com';
+// Notifications : clé publique VAPID (la clé privée est un secret de la fonction Edge « bingo-push »).
+const VAPID_PUBLIC='BABe-IjNFPLtR_2sD6dNZEptap3dP8VnhbPtY7s0GEKoeHZkHP0B4o-bNLsU8elFjF_D0Dt4LLu-LLjUeFc5hPo';
 // ------------------------------------------------------------------------
 
 const NAME_MAX=40,DESC_MAX=200,PTS_MAX=5;
@@ -315,6 +322,10 @@ function makeSupabase(){
     async mine(){return ok(await sb.rpc('bingo_mine'))},
     async leave(pid,secret){ok(await sb.rpc('bingo_leave',{p_player:pid,p_secret:secret}))},
     async deleteAccount(){ok(await sb.rpc('bingo_delete_account'))},
+    async pushSave(s){ok(await sb.rpc('bingo_push_save',{p_endpoint:s.endpoint,p_p256dh:s.keys.p256dh,p_auth:s.keys.auth}))},
+    async pushRemove(endpoint){ok(await sb.rpc('bingo_push_remove',{p_endpoint:endpoint}))},
+    async pushMutes(){return ok(await sb.from('bingo_push_mutes').select('bingo_id')).map(r=>r.bingo_id)},
+    async pushMute(id,mute){if(mute)ok(await sb.from('bingo_push_mutes').upsert({user_id:user.id,bingo_id:id}));else ok(await sb.from('bingo_push_mutes').delete().eq('bingo_id',id))},
     async profile(){return ok(await sb.from('bingo_profiles').select('pseudo,theme,color').maybeSingle())},
     async saveProfile(v){ok(await sb.from('bingo_profiles').upsert({user_id:user.id,...v,updated_at:new Date().toISOString()}))},
     watch(id,cb){
@@ -409,6 +420,7 @@ const localKeys=()=>{const admins=[],pls=[];
 async function syncAccount(){
   if(!user||!api.mine)return;
   await loadProfile();
+  pushResync();
   try{const{admins,pls}=localKeys();if(admins.length||pls.length)await api.claim(admins,pls);
     const old=mine(),m={};
     for(const r of await api.mine()){
@@ -440,7 +452,7 @@ const initial=()=>{const md=user?.user_metadata||{};return(md.full_name||md.name
 const avInner=()=>{const md=user?.user_metadata||{},pic=md.avatar_url||md.picture;return pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(initial())}'))">`:esc(initial())};
 const avatar=()=>`<span class="av">${avInner()}</span>`;
 function wipeLocal(){for(const k of Object.keys(localStorage))if(/^bingo-(admin-|player-|mine$|name$)/.test(k))ls.del(k);profile={}}
-async function signOut(){await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
+async function signOut(){mutes=null;if(pushOk())await pushOff().catch(()=>{});await api.signOut();wipeLocal();user=null;drawAccount();history.replaceState(null,'',location.pathname);route=null;onRoute()}
 function renderAccount(){
   const md=user?.user_metadata||{};
   const seg=(k,opts)=>`<div class="seg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${pref[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -462,6 +474,46 @@ function renderAccount(){
   $('#so').onclick=signOut;
   $('#da').onclick=deleteSheet;
 }
+// ---------- Notifications (Web Push) ----------
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!VAPID_PUBLIC&&!!api.pushSave;
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const BELL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const BELLX='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3.6A6 6 0 0 1 18 8c0 2.6.4 4.6 1 6"/><path d="M17 17H3s3-2 3-9c0-.5 0-1 .2-1.5"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>';
+const pushSub=async()=>{const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
+async function pushOn(){
+  if(await Notification.requestPermission()!=='granted')return false;
+  const r=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let s=await r.pushManager.getSubscription();
+  if(s&&s.options?.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey)))!==btoa(String.fromCharCode(...b64u(VAPID_PUBLIC)))){await s.unsubscribe();s=null}
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+  await api.pushSave(s.toJSON());return true;
+}
+async function pushOff(){const s=await pushSub();if(!s)return;const e=s.endpoint;await s.unsubscribe().catch(()=>{});await api.pushRemove?.(e).catch(()=>{})}
+// Reconnexion ou changement de compte : l'abonnement de cet appareil suit le compte connecté
+async function pushResync(){try{if(pushOk()&&Notification.permission==='granted'){const s=await pushSub();if(s)await api.pushSave(s.toJSON())}}catch(e){}}
+// Interrupteur du bandeau : activé = cet appareil est abonné et ce bingo n'est pas coupé
+let mutes=null;
+const loadMutes=async()=>{if(mutes)return mutes;try{mutes=new Set(await api.pushMutes())}catch(e){mutes=new Set()}return mutes};
+async function pushState(id){
+  if(!pushOk()||Notification.permission!=='granted')return false;
+  const s=await pushSub().catch(()=>null);if(!s)return false;
+  return!(await loadMutes()).has(id);
+}
+async function drawBell(){
+  const t=$('#ntg'),b=cur;if(!t||!b)return;
+  const on=await pushState(b.id);if(cur!==b||!t.isConnected)return;
+  t.classList.toggle('on',on);t.setAttribute('aria-checked',on);t.parentElement.querySelector('.bell').innerHTML=on?BELL:BELLX;
+  t.onclick=async()=>{if(t.disabled)return;
+    if(!pushOk())return toast(isIOS()&&!standalone()?'Ajoute '+APP_NAME+' à l\'écran d\'accueil, puis ouvre-le depuis l\'icône.':'Notifications non disponibles sur ce navigateur.');
+    if(Notification.permission==='denied')return toast('Notifications bloquées dans les réglages du navigateur.');
+    const want=!t.classList.contains('on');t.disabled=true;t.classList.toggle('on',want);
+    try{if(want){if(!(await pushOn()))throw 0;await api.pushMute(b.id,false);mutes?.delete(b.id)}
+      else{await api.pushMute(b.id,true);mutes?.add(b.id)}}
+    catch(e){if(e!==0)toast('Réglage impossible.')}
+    t.disabled=false;drawBell()};
+}
 async function exportData(){
   try{const rows=api.mine?await api.mine():[];const md=user?.user_metadata||{};
     const bingos=await Promise.all(rows.map(async r=>{const pl=await api.players(r.id);const me=pl.find(p=>p.id===r.player_id);
@@ -482,7 +534,7 @@ function renderInfos(){
   <h2>Éditeur</h2><p>${esc(APP_NAME)} est un site personnel, gratuit et non commercial, édité par un particulier. Contact : ${ct}.</p>
   <h2>Hébergement</h2><p>Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br>Données : Supabase Pte. Ltd., Singapour (supabase.com).</p>
   <h2>Données personnelles</h2>
-  <h3>Ce qui est enregistré</h3><ul><li>Ton compte Google : nom, adresse e-mail et photo, pour te connecter.</li><li>Ce que tu saisis : pseudo, bingos, cases validées et commentaires.</li><li>Les messages envoyés depuis la page Contact, avec ton e-mail pour te répondre.</li></ul>
+  <h3>Ce qui est enregistré</h3><ul><li>Ton compte Google : nom, adresse e-mail et photo, pour te connecter.</li><li>Ce que tu saisis : pseudo, bingos, cases validées et commentaires.</li><li>Les messages envoyés depuis la page Contact, avec ton e-mail pour te répondre.</li><li>Si tu actives les notifications : l'adresse d'envoi fournie par ton navigateur, effacée quand tu les désactives.</li></ul>
   <h3>Qui les voit</h3><p>Les joueurs d'un bingo voient ton pseudo, tes cases et tes commentaires dans ce bingo. Ton nom, ton e-mail et ta photo ne sont montrés à personne.</p>
   <h3>Pourquoi</h3><p>Uniquement pour faire fonctionner le jeu (exécution du service). Pas de publicité, pas de revente, pas de mesure d'audience.</p>
   <h3>Combien de temps</h3><p>Tant que ton compte existe. Un bingo supprimé par son hôte est effacé avec ses données.</p>
@@ -731,7 +783,7 @@ function renderBingo(){
   setColor(b.color);
   app.innerHTML=`<div class="bar"><div class="wrap"><div><div class="bt"><h1>${esc(b.title)}</h1><span class="chip y">${esc(status(b))}</span></div>
   <p>Fin le ${esc(fmtD(b.end))}${stake.length?' · '+stake.join(' · '):''}</p></div>
-  <div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}</div></div></div>
+  <div class="actions"><button type="button" class="white" id="inv">Inviter</button>${mp&&!user?'<button type="button" class="ghost" id="perso">Mon lien</button>':''}${admin?'<button type="button" class="ghost" id="mod">Modifier</button>':''}${user&&(mp||admin)&&api.pushSave?`<div class="nrow"><label class="nl" for="ntg"><span class="bell">${BELLX}</span>Notifications</label><button type="button" class="tg" id="ntg" role="switch" aria-checked="false"></button></div>`:''}</div></div></div>
   <div class="wrap"><section class="cols" style="padding-top:18px"><div>${result}${over}${join}<div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))" id="g">${cells}</div></div>
   <div><h2>Classement</h2><div class="board" id="bd">${board}</div>${feed?`<h2 style="margin-top:26px">Dernières cases</h2><ul class="feed">${feed}</ul>`:''}</div></section></div>
   ${admin||mp?`<div class="wrap"><section class="actions">${admin?'<button type="button" class="link danger" id="del">Supprimer ce bingo</button>':'<button type="button" class="link danger" id="quit">Quitter ce bingo</button>'}</section></div>`:''}`;
@@ -739,6 +791,7 @@ function renderBingo(){
   fit($('#g'));
   $('#g').onclick=e=>{const c=e.target.closest('.cell');if(c)openCell(+c.dataset.i)};
   $('#inv').onclick=()=>shareSheet(false);
+  drawBell();
   if($('#perso'))$('#perso').onclick=persoSheet;
   if($('#mod'))$('#mod').onclick=()=>location.hash='b='+b.id+'&modifier';
   if($('#fixwl'))$('#fixwl').onclick=()=>location.hash='b='+b.id+'&modifier';

@@ -235,3 +235,81 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.bingo_games;
 exception when duplicate_object then null; end $$;
+
+-- ---------- Notifications (Web Push) ----------
+-- Abonnements des appareils : un par navigateur, rattaché au compte. Lus seulement par la fonction Edge « bingo-push ».
+create table if not exists public.bingo_push_subs (
+  endpoint text primary key check (char_length(endpoint) <= 1000),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists bingo_push_subs_user_idx on public.bingo_push_subs(user_id);
+alter table public.bingo_push_subs enable row level security;
+revoke all on public.bingo_push_subs from anon, authenticated;
+
+-- Cases déjà notifiées (une case validée = une seule notification, même si la fonction est rappelée).
+create table if not exists public.bingo_push_log (
+  player_id uuid not null references public.bingo_players(id) on delete cascade,
+  cell int not null,
+  tick_at bigint not null,
+  primary key (player_id, cell, tick_at)
+);
+alter table public.bingo_push_log enable row level security;
+revoke all on public.bingo_push_log from anon, authenticated;
+
+create or replace function public.bingo_push_save(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_endpoint !~ '^https://' then raise exception 'adresse invalide'; end if;
+  insert into bingo_push_subs(endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+  -- 10 appareils au plus par compte : on garde les plus récents
+  delete from bingo_push_subs where user_id = auth.uid() and endpoint not in
+    (select endpoint from bingo_push_subs where user_id = auth.uid() order by created_at desc limit 10);
+end $$;
+
+create or replace function public.bingo_push_remove(p_endpoint text)
+returns void language sql security definer set search_path = public as $$
+  delete from bingo_push_subs where endpoint = p_endpoint and user_id = auth.uid()
+$$;
+
+revoke all on function public.bingo_push_save(text, text, text) from public, anon;
+revoke all on function public.bingo_push_remove(text) from public, anon;
+grant execute on function public.bingo_push_save(text, text, text) to authenticated;
+grant execute on function public.bingo_push_remove(text) to authenticated;
+
+-- Quand un joueur valide une ou plusieurs cases, prévenir la fonction Edge (appel asynchrone via pg_net).
+create extension if not exists pg_net with schema extensions;
+
+create or replace function public.bingo__on_ticks() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_cells int[];
+begin
+  select array_agg(k::int) into v_cells from jsonb_object_keys(new.ticks) k
+    where not (coalesce(old.ticks, '{}'::jsonb) ? k) and k ~ '^\d+$';
+  if v_cells is null then return new; end if;
+  -- personne d'autre n'a activé les notifications : rien à faire
+  if not exists (
+    select 1 from bingo_push_subs s
+    where s.user_id in (select k.user_id from bingo_player_keys k join bingo_players p on p.id = k.player_id
+                          where p.bingo_id = new.bingo_id and p.id <> new.id
+                        union select a.user_id from bingo_admin_keys a where a.bingo_id = new.bingo_id)
+      and s.user_id is distinct from (select user_id from bingo_player_keys where player_id = new.id)
+  ) then return new; end if;
+  perform net.http_post(
+    url := 'https://erfxhigzzbwejjihsopj.supabase.co/functions/v1/bingo-push',
+    body := jsonb_build_object('player', new.id, 'cells', to_jsonb(v_cells)),
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    timeout_milliseconds := 5000);
+  return new;
+exception when others then
+  return new; -- une notification ratée ne doit jamais empêcher de valider une case
+end $$;
+revoke all on function public.bingo__on_ticks() from public, anon, authenticated;
+
+drop trigger if exists bingo_ticks_push on public.bingo_players;
+create trigger bingo_ticks_push after update of ticks on public.bingo_players
+  for each row when (new.ticks is distinct from old.ticks) execute function public.bingo__on_ticks();

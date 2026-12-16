@@ -28,7 +28,14 @@ récompense ou gage, classement en direct. Connexion obligatoire avec un compte 
      `https://<ref>.supabase.co/auth/v1/callback`.
    - Supabase > Authentication > Sign In / Providers > Google : activer, coller l'ID client et le secret.
    - Supabase > Authentication > URL Configuration : Site URL = adresse du site (GitHub Pages).
-5. GitHub : Settings > Pages > Deploy from a branch > `main` / root.
+5. Notifications (facultatif, gratuit) :
+   - SQL Editor : relancer `supabase/setup.sql` (tables `bingo_push_*`, déclencheur sur les cases validées, extension `pg_net`).
+   - Edge Functions > Deploy a new function > Via Editor : nom `bingo-push`, coller
+     `supabase/functions/bingo-push/index.ts`, puis dans ses Details décocher « Verify JWT with legacy secret » (ou « Enforce JWT verification »).
+   - Edge Functions > Secrets : `VAPID_KEYS` = paire de clés VAPID en JSON (`{"publicKey":{…},"privateKey":{…}}`, format JWK).
+     La clé publique correspondante va dans `VAPID_PUBLIC` en haut du script de `index.html`.
+   - Chacun active ensuite les notifications dans Mon compte. Sur iPhone : site ajouté à l'écran d'accueil (iOS 16.4+).
+6. GitHub : Settings > Pages > Deploy from a branch > `main` / root.
 
 La clé `anon` est publique par nature : la sécurité repose sur les règles RLS et les fonctions
 de `setup.sql` (aucune écriture directe dans les tables).

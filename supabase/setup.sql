@@ -124,9 +124,12 @@ begin
   end if;
   if octet_length(p_ticks::text) > 50000 then raise exception 'trop de données'; end if;
   select b.config into c from bingo_games b join bingo_players p on p.bingo_id = b.id where p.id = p_player;
-  -- un jour de marge pour les fuseaux horaires
-  if current_date < (c->>'start')::date - 1 or current_date > (c->>'end')::date + 1 then
-    raise exception 'hors des dates du bingo';
+  -- marge pour les fuseaux horaires : refus seulement s'il n'est le jour du début nulle part sur Terre (UTC+14 → UTC-12)
+  if (now() at time zone 'UTC' + interval '14 hours')::date < (c->>'start')::date then
+    raise exception 'le bingo n''a pas encore commencé';
+  end if;
+  if (now() at time zone 'UTC' - interval '12 hours')::date > (c->>'end')::date then
+    raise exception 'le bingo est terminé';
   end if;
   update bingo_players set ticks = p_ticks where id = p_player;
 end $$;

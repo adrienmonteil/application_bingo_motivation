@@ -816,6 +816,7 @@ function renderBingo(){
 let q=Promise.resolve();
 function saveTicks(ticks){
   const m=me();if(!m)return;
+  if(phase(cur)==='avant')return toast('Le bingo n’a pas encore commencé.');
   const p=players.find(x=>x.id===m.pid);const prev=p.ticks;p.ticks=ticks;renderBingo();
   q=q.then(()=>api.setTicks(m.pid,m.secret,ticks)).catch(err=>{p.ticks=prev;renderBingo();toast("Pas enregistré : "+(err?.message||'erreur'))});
 }

@@ -9,7 +9,16 @@ import * as webpush from "jsr:@negrel/webpush@0.5.0";
 
 const SITE = Deno.env.get("SITE_URL") || "https://adrienmonteil.github.io/application_bingo_motivation/";
 const CONTACT = Deno.env.get("VAPID_CONTACT") || SITE;
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+// Clé d'administration injectée par Supabase (nouveau format en priorité, ancien en secours)
+const secretKey = (() => {
+  try {
+    const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    const v = k.default || Object.values(k)[0];
+    if (v) return String(v);
+  } catch { /* format inattendu */ }
+  return Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+})();
+const db = createClient(Deno.env.get("SUPABASE_URL")!, secretKey, {
   auth: { persistSession: false },
 });
 const json = (o: unknown, status = 200) =>

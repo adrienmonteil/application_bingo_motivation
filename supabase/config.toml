@@ -1,0 +1,3 @@
+# Seulement pour un déploiement avec la CLI Supabase (facultatif).
+[functions.bingo-push]
+verify_jwt = false

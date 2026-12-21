@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
   const what = news.length === 1 ? `« ${cellsCfg[news[0]]?.name || "une case"} »` : `${news.length} cases`;
   const payload = {
     title: cfg.title || "Squadingo",
-    body: `${who} a validé ${what}${pts ? ` · +${pts} pt${pts > 1 ? "s" : ""}` : ""}`,
+    body: `${who} a validé ${what}${pts ? ` +${pts} pt${pts > 1 ? "s" : ""}` : ""}`,
     url: `${SITE}#b=${g.id}`,
     tag: `bingo-${g.id}`,
     bingo: g.id,

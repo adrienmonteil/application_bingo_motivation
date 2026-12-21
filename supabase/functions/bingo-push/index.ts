@@ -2,13 +2,12 @@
 // Appelée par la base (déclencheur bingo_ticks_push) quand un joueur valide des cases.
 // Envoie une notification aux autres joueurs du bingo (et à l'hôte) qui les ont activées.
 // Secret à définir dans Supabase > Edge Functions > Secrets : VAPID_KEYS (JSON {publicKey, privateKey} en JWK).
-// Facultatif : SITE_URL (adresse du site), VAPID_CONTACT (mailto: ou https://).
+// Facultatif : VAPID_CONTACT (mailto: ou https://).
 // « Verify JWT » doit être désactivé : la fonction ne fait confiance qu'à la base (cases récentes, pas encore notifiées).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 
-const SITE = Deno.env.get("SITE_URL") || "https://adrienmonteil.github.io/application_bingo_motivation/";
-const CONTACT = Deno.env.get("VAPID_CONTACT") || SITE;
+const CONTACT = Deno.env.get("VAPID_CONTACT") || "https://squadingo.fr/";
 // Clé d'administration injectée par Supabase (nouveau format en priorité, ancien en secours)
 const secretKey = (() => {
   try {
@@ -79,7 +78,7 @@ Deno.serve(async (req) => {
   const payload = {
     title: cfg.title || "Squadingo",
     body: `${who} a validé ${what}${pts ? ` +${pts} pt${pts > 1 ? "s" : ""}` : ""}`,
-    url: `${SITE}#b=${g.id}`,
+    url: `./#b=${g.id}`, // relatif : ouvre le site d'où vient l'abonnement (squadingo.fr ou autre)
     tag: `bingo-${g.id}`,
     bingo: g.id,
   };

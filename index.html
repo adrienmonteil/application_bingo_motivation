@@ -896,5 +896,43 @@ if(api.onAuth)api.onAuth((u,ev)=>{const was=user?.id,first=!authReady;user=u;aut
 onRoute();
 }
 </script>
+<style>
+#inst{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;max-width:460px;margin:0 auto;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:10px 8px 10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#inst[hidden],#instsh[hidden]{display:none}
+#inst img{width:44px;height:44px;border-radius:11px;flex:none}#inst span{flex:1;font-weight:800;white-space:nowrap}
+#inst button{min-height:40px;border-radius:12px;padding:0 16px;background:var(--red);color:var(--on)}#inst .x{background:none;color:var(--mut);padding:0 8px;font-size:20px}
+#instsh{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#instsh>div{width:100%;max-width:460px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));display:grid;gap:16px}
+#instsh h2{margin:0;font-size:18px}#instsh p{margin:0;display:flex;align-items:center;gap:14px;font-weight:700}
+#instsh i{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
+#instsh button{background:var(--red);color:var(--on);min-height:44px}
+</style>
+<div id="inst" hidden><img src="icons/icon-192.png" alt=""><span>Installer Squadingo</span><button type="button" id="instgo">Installer</button><button type="button" class="x" id="instx" aria-label="Fermer">✕</button></div>
+<div id="instsh" hidden><div role="dialog" aria-label="Installer Squadingo"><h2>Installer Squadingo</h2>
+<p><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg></i>Partager</p>
+<p><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></i>Sur l'écran d'accueil</p>
+<button type="button" id="instok">OK</button></div></div>
+<script>
+(()=>{
+const K='sq_inst',bar=document.getElementById('inst'),sh=document.getElementById('instsh');
+const st=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}},sv=o=>{try{localStorage.setItem(K,JSON.stringify({...st(),...o}))}catch{}};
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(app){sv({done:1});return}
+const s=st();if(s.done||(s.hide&&Date.now()-s.hide<30*864e5))return;
+sv({visits:(s.visits||0)+1});
+let ev=null;const ready=()=>st().visits>=2||/(^|[#&])b=/.test(location.hash);
+const show=()=>{if(!ready()||(!ios&&!ev)||st().done)return;bar.hidden=false};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show()});
+addEventListener('appinstalled',()=>{sv({done:1});bar.hidden=true});
+addEventListener('hashchange',show);
+document.getElementById('instx').onclick=()=>{sv({hide:Date.now()});bar.hidden=true};
+document.getElementById('instgo').onclick=async()=>{if(ios){sh.hidden=false;return}
+  ev.prompt();const r=await ev.userChoice;ev=null;bar.hidden=true;sv(r.outcome==='accepted'?{done:1}:{hide:Date.now()})};
+document.getElementById('instok').onclick=()=>{sh.hidden=true;sv({hide:Date.now()});bar.hidden=true};
+sh.onclick=e=>{if(e.target===sh)sh.hidden=true};
+if(ios)show();
+})();
+</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>

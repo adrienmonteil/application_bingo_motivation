@@ -265,7 +265,7 @@ footer{padding:24px 0 40px;font-size:14px;color:var(--mut)}
 <header class="top"><div class="wrap"><a href="#" class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span id="appname">Squadingo</span></a><span class="sp"></span><button type="button" id="acct" class="acct" hidden>Connexion</button></div></header>
 <div id="demo" class="demo" hidden>Mode démo</div>
 <main id="app"><div class="wrap"><p class="load">Chargement…</p></div></main>
-<footer class="foot" id="foot"><a href="#contact" class="hl">Contact</a><span class="dot">·</span><a href="#infos">Mentions légales et confidentialité</a></footer>
+<footer class="foot" id="foot"><a href="#contact" class="hl">Contact</a><span class="dot">·</span><a href="confidentialite.html">Mentions légales et confidentialité</a></footer>
 <div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="toast" hidden></div>
 <script>
@@ -566,16 +566,16 @@ function renderInfos(){
   const ct='<a href="#contact">page Contact</a>';
   app.innerHTML=`<div class="wrap pg"><h1>Mentions légales et confidentialité</h1>
   <h2>Éditeur</h2><p>${esc(APP_NAME)} est un site personnel, gratuit et non commercial, édité par un particulier. Contact : ${ct}.</p>
-  <h2>Hébergement</h2><p>Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br>Données : Supabase Pte. Ltd., Singapour (supabase.com).</p>
+  <h2>Hébergement</h2><p>Site : OVH SAS, 2 rue Kellermann, 59100 Roubaix, France.<br>Données : Supabase Pte. Ltd., Singapour (supabase.com).</p>
   <h2>Données personnelles</h2>
   <h3>Ce qui est enregistré</h3><ul><li>Ton compte Google : nom, adresse e-mail et photo, pour te connecter.</li><li>Ce que tu saisis : pseudo, bingos, cases validées et commentaires.</li><li>Les messages envoyés depuis la page Contact, avec ton e-mail pour te répondre.</li><li>Si tu actives les notifications : l'adresse d'envoi fournie par ton navigateur, effacée quand tu les désactives.</li></ul>
   <h3>Qui les voit</h3><p>Les joueurs d'un bingo voient ton pseudo, tes cases et tes commentaires dans ce bingo. Ton nom, ton e-mail et ta photo ne sont montrés à personne.</p>
   <h3>Pourquoi</h3><p>Uniquement pour faire fonctionner le jeu (exécution du service). Pas de publicité, pas de revente, pas de mesure d'audience.</p>
   <h3>Combien de temps</h3><p>Tant que ton compte existe. Un bingo supprimé par son hôte est effacé avec ses données.</p>
   <h3>Sur ton appareil</h3><p>Le navigateur garde ta session et tes préférences (stockage local). Aucun cookie publicitaire ni traceur.</p>
-  <h3>Prestataires</h3><p>Supabase (base de données et connexion), Google (connexion), GitHub (hébergement des pages), Web3Forms (transmission des messages de contact par e-mail).</p>
+  <h3>Prestataires</h3><p>Supabase (base de données et connexion), Google (connexion), OVH (hébergement du site), Web3Forms (transmission des messages de contact par e-mail).</p>
   <h3>Tes droits</h3><p>Accès, rectification, effacement et portabilité. Dans Mon compte : télécharger tes données, modifier ton pseudo, supprimer ton compte (effacement immédiat). Pour le reste : ${ct}. Tu peux aussi saisir la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
-  <p class="small">Mis à jour le 15 décembre 2026.</p>
+  <p class="small">Mis à jour le 21 décembre 2026.</p>
   <p><a href="#">Retour</a></p></div>`;
 }
 const CONTACT_KINDS={Bug:'Ce qui s\'est passé',Idée:'Ton idée',Autre:'Ton message'};
@@ -642,7 +642,7 @@ const SAMPLE=[["Associatif","rose",[["2 weekends",2,0],["Participer maraude",3,0
 function renderLanding(){
   document.body.classList.add('landing');
   app.innerHTML=`<div class="land"><div class="wall" aria-hidden="true">${SAMPLE.map(([t,c,cs])=>`<div class="lcard" data-c="${colKey(c)}"><h4>${esc(t)}</h4><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cs.map(([n,p,o])=>`<div class="cell${o?' on':''}">${ptl(p)}<span class="tx">${esc(n)}</span></div>`).join('')}</div></div>`).join('')}</div>
-   <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#contact">Contact</a><span class="legal dot">·</span><a class="legal" href="#infos">Mentions légales et confidentialité</a></div></div>`;
+   <div class="lfoot wrap"><div class="brand"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>${esc(APP_NAME)}</div><h1>Ton bingo.<br>Tes amis.</h1><button type="button" class="gbtn" id="lg">${GLOGO}Continuer avec Google</button><br><a class="legal" href="#contact">Contact</a><span class="legal dot">·</span><a class="legal" href="confidentialite.html">Mentions légales et confidentialité</a></div></div>`;
   $('#lg').onclick=signIn;fit(app);googleButton($('#lg'));
 }
 const codeOf=id=>id.slice(0,6).toUpperCase();
